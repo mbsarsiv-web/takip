@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 TZ = ZoneInfo("Europe/Istanbul")
 ALSAT_VERILER_URL = "https://mbsarsiv-web.github.io/alsat/veriler.json"
 ING_FON_URL = "https://www.ing.com.tr/tr/bilgi-destek/yatirim/fon-fiyatlari"
+FVT_FON_URL = "https://fvt.com.tr/fonlar/{kod}"
 FINTABLES_FON_URL = "https://fintables.com/fonlar/{kod}"
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -34,7 +35,7 @@ CIKTI_PATH = Path("fon_veriler.json")
 
 VARSAYILAN_SOZLUK = {
     "KZL": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
-    "GGK": "INVE0 PORTFÖY ALTIN FONU",
+    "GGK": "INVEO PORTFÖY ALTIN FON",
     "THF": "TERA PORTFÖY HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
     "HRZ": "AKTİF PORTFÖY DİST HALKA",
     "MTH": "MT PORTFÖY BİRİNCİ HİSSE SENEDİ FONU (HİSSE SENEDİ YOĞUN FON)",
@@ -104,7 +105,28 @@ def fetch_url(url: str, timeout: int = 30) -> str:
         return resp.read().decode("utf-8", errors="replace")
 
 
+def fvt_uzun_ad_bul(kod: str) -> str | None:
+    url = FVT_FON_URL.format(kod=urllib.parse.quote(kod))
+    try:
+        page = fetch_url(url, timeout=20)
+        m_h1 = re.search(r'<h1[^>]*class="sr-only"[^>]*>(.*?)</h1>', page, re.IGNORECASE | re.DOTALL)
+        if m_h1:
+            temiz = re.sub(r"<!--.*?-->", "", m_h1.group(1), flags=re.DOTALL)
+            temiz = html_lib.unescape(re.sub(r"<[^>]*>", " ", temiz))
+            temiz = re.sub(r"\s+", " ", temiz).strip()
+            # Beklenen bicim: "KOD UZUN AD yatırım fonu güncel fiyat..."
+            m_ad = re.match(rf"^{re.escape(kod)}\s+(.+?)\s+yatırım\s+fonu\b", temiz, re.IGNORECASE)
+            if m_ad:
+                return m_ad.group(1).strip()
+    except Exception as exc:
+        print(f"FVT sorgu hatasi ({kod}): {exc}")
+    return None
+
+
 def fintables_uzun_ad_bul(kod: str) -> str | None:
+    ad = fvt_uzun_ad_bul(kod)
+    if ad:
+        return ad
     url = FINTABLES_FON_URL.format(kod=urllib.parse.quote(kod))
     try:
         page = fetch_url(url, timeout=20)
@@ -112,7 +134,8 @@ def fintables_uzun_ad_bul(kod: str) -> str | None:
         if not m:
             return None
         title = html_lib.unescape(m.group(1)).strip()
-        # Beklenen biçim: "KZL fon analiz - KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU"
+        if "just a moment" in title.lower():
+            return None
         m_ad = re.search(rf"^{re.escape(kod)}\s+fon\s+analiz\s*[-–|:]\s*(.+)$", title, re.IGNORECASE)
         if m_ad:
             ad = m_ad.group(1).strip()
@@ -302,10 +325,14 @@ def main() -> None:
     sozluk: dict[str, str] = load_json(SOZLUK_PATH, dict(VARSAYILAN_SOZLUK))
     arsiv: dict[str, list[dict]] = load_json(ARSIV_PATH, {})
 
+    sozluk_degisti = False
+    if sozluk.get("GGK") == "INVE0 PORTFÖY ALTIN FONU":
+        sozluk["GGK"] = "INVEO PORTFÖY ALTIN FON"
+        sozluk_degisti = True
+
     aktif_kodlar, son_fiyatlar = alsat_fonlari_oku()
     print(f"Aktif fon kodlari ({len(aktif_kodlar)}): {', '.join(aktif_kodlar)}")
 
-    sozluk_degisti = False
     for kod in aktif_kodlar:
         if not sozluk.get(kod):
             bulunan = fintables_uzun_ad_bul(kod)
