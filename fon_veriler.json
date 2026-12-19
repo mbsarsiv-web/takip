@@ -1,5 +1,5 @@
 {
-  "son_guncelleme": "19.12.2026 15:20",
+  "son_guncelleme": "19.12.2026 17:31",
   "sayfa_tarihi": "2026-12-19",
   "guncelleme_tarihi": "2026-12-19",
   "fonlar": {
@@ -12,6 +12,15 @@
       "degisim_yuzde": 4.523394926401503,
       "kaynak": "ING"
     },
+    "AIS": {
+      "kod": "AIS",
+      "uzun_ad": "AK PORTFÖY PARA PİYASASI KATILIM FONU",
+      "ing_ad": "AK PORTFÖY PARA PİYASASI KATILIM FONU",
+      "fiyat": 0.120874,
+      "onceki_fiyat": 0.120756,
+      "degisim_yuzde": 0.09771771174931221,
+      "kaynak": "ING"
+    },
     "GGK": {
       "kod": "GGK",
       "uzun_ad": "INVEO PORTFÖY ALTIN FON",
@@ -19,6 +28,24 @@
       "fiyat": 12.671067,
       "onceki_fiyat": 12.625187,
       "degisim_yuzde": 0.36340055794816806,
+      "kaynak": "ING"
+    },
+    "GPN": {
+      "kod": "GPN",
+      "uzun_ad": "GARANTİ PORTFÖY PARA PİYASASI KATILIM (TL) FONU",
+      "ing_ad": "GARANTİ PORTFÖY PARA PİYASASI KATILIM (TL) FONU",
+      "fiyat": 1.56492,
+      "onceki_fiyat": 1.563306,
+      "degisim_yuzde": 0.10324274326332095,
+      "kaynak": "ING"
+    },
+    "HRZ": {
+      "kod": "HRZ",
+      "uzun_ad": "AKTİF PORTFÖY BIST HALKA ARZ ŞİRKETLERİ HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
+      "ing_ad": "AKTİF PORTFÖY BIST HALKA ARZ ŞİRKETLERİ HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
+      "fiyat": 1.290352,
+      "onceki_fiyat": 1.286337,
+      "degisim_yuzde": 0.31212660445900653,
       "kaynak": "ING"
     },
     "IDH": {
@@ -46,6 +73,33 @@
       "fiyat": 0.576897,
       "onceki_fiyat": 0.573093,
       "degisim_yuzde": 0.6637666137956799,
+      "kaynak": "ING"
+    },
+    "MTH": {
+      "kod": "MTH",
+      "uzun_ad": "MT PORTFÖY BİRİNCİ HİSSE SENEDİ FONU (HİSSE SENEDİ YOĞUN FON)",
+      "ing_ad": "MT PORTFÖY BİRİNCİ HİSSE SENEDİ FONU (HİSSE SENEDİ YOĞUN FON)",
+      "fiyat": 1.641565,
+      "onceki_fiyat": 1.609658,
+      "degisim_yuzde": 1.9822223105777637,
+      "kaynak": "ING"
+    },
+    "NNF": {
+      "kod": "NNF",
+      "uzun_ad": "HEDEF PORTFÖY BİRİNCİ HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
+      "ing_ad": "HEDEF PORTFÖY BİRİNCİ HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
+      "fiyat": 18.006272,
+      "onceki_fiyat": 17.754672,
+      "degisim_yuzde": 1.4170917942049277,
+      "kaynak": "ING"
+    },
+    "PPJ": {
+      "kod": "PPJ",
+      "uzun_ad": "AK PORTFÖY İKİNCİ PARA PİYASASI SERBEST (TL) FON",
+      "ing_ad": "AK PORTFÖY İKİNCİ PARA PİYASASI SERBEST (TL) FON",
+      "fiyat": 2.088259,
+      "onceki_fiyat": 2.086049,
+      "degisim_yuzde": 0.10594190261110636,
       "kaynak": "ING"
     },
     "TUA": {
