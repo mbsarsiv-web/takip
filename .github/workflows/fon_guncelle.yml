@@ -1,0 +1,46 @@
+name: Fon Fiyatları Güncelle
+
+on:
+  schedule:
+    - cron: '30 6 * * 1-5'  # TR 09:30
+    - cron: '30 7 * * 1-5'  # TR 10:30
+    - cron: '30 9 * * 1-5'  # TR 12:30
+    - cron: '30 12 * * 1-5' # TR 15:30
+    - cron: '30 15 * * 1-5' # TR 18:30
+    - cron: '30 18 * * 1-5' # TR 21:30
+  workflow_dispatch:
+  push:
+    paths:
+      - 'fon_guncelle.py'
+      - '.github/workflows/fon_guncelle.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fon-fiyat-guncelle
+  cancel-in-progress: false
+
+jobs:
+  fon_guncelle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu İndir
+        uses: actions/checkout@v4
+
+      - name: Python Kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fon Fiyatlarını Çek ve Hesapla
+        run: python fon_guncelle.py
+
+      - name: Değişiklikleri Kaydet
+        run: |
+          git config user.name "takip-bot"
+          git config user.email "takip-bot@users.noreply.github.com"
+          git add -f fon_sozluk.json fon_arsiv.json fon_veriler.json
+          git diff --staged --quiet && echo "Değişiklik yok" && exit 0
+          git commit -m "Fon fiyatları güncellendi"
+          git push
