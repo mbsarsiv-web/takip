@@ -1,8 +1,17 @@
 {
-  "son_guncelleme": "19.12.2026 15:16",
+  "son_guncelleme": "19.12.2026 15:20",
   "sayfa_tarihi": "2026-12-19",
   "guncelleme_tarihi": "2026-12-19",
   "fonlar": {
+    "AFT": {
+      "kod": "AFT",
+      "uzun_ad": "AK PORTFÖY YENİ TEKNOLOJİLER YABANCI HİSSE SENEDİ FONU",
+      "ing_ad": "AK PORTFÖY YENİ TEKNOLOJİLER YABANCI HİSSE SENEDİ FONU",
+      "fiyat": 0.834358,
+      "onceki_fiyat": 0.79825,
+      "degisim_yuzde": 4.523394926401503,
+      "kaynak": "ING"
+    },
     "GGK": {
       "kod": "GGK",
       "uzun_ad": "INVEO PORTFÖY ALTIN FON",
@@ -12,6 +21,15 @@
       "degisim_yuzde": 0.36340055794816806,
       "kaynak": "ING"
     },
+    "IDH": {
+      "kod": "IDH",
+      "uzun_ad": "İŞ PORTFÖY BIST 100 DIŞI ŞİRKETLER HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
+      "ing_ad": "İŞ PORTFÖY BIST 100 DIŞI ŞİRKETLER HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
+      "fiyat": 8.326303,
+      "onceki_fiyat": 8.271267,
+      "degisim_yuzde": 0.6653877815816944,
+      "kaynak": "ING"
+    },
     "KZL": {
       "kod": "KZL",
       "uzun_ad": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
@@ -19,6 +37,24 @@
       "fiyat": 25.475489,
       "onceki_fiyat": 25.37266,
       "degisim_yuzde": 0.4052748115491278,
+      "kaynak": "ING"
+    },
+    "MAC": {
+      "kod": "MAC",
+      "uzun_ad": "MARMARA CAPİTAL PORTFÖY HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
+      "ing_ad": "MARMARA CAPITAL PORTFÖY HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
+      "fiyat": 0.576897,
+      "onceki_fiyat": 0.573093,
+      "degisim_yuzde": 0.6637666137956799,
+      "kaynak": "ING"
+    },
+    "TUA": {
+      "kod": "TUA",
+      "uzun_ad": "TEB PORTFÖY ALTIN FONU",
+      "ing_ad": "TEB PORTFÖY ALTIN FONU",
+      "fiyat": 1.310835,
+      "onceki_fiyat": 1.306056,
+      "degisim_yuzde": 0.36591080321211056,
       "kaynak": "ING"
     }
   }
