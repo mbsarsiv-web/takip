@@ -1313,6 +1313,124 @@
     }
 
     /* ===================== V16: VERİLERİ YÜKLE ===================== */
+    function alsatSayiOku(val) {
+      if (typeof val === 'number') return isFinite(val) ? val : 0;
+      if (!val) return 0;
+      var s = val.toString().replace(/[^0-9,.\-]/g, '').replace(/\./g, '').replace(',', '.');
+      var n = parseFloat(s);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function alsatSayiYaz(n, ondalik) {
+      if (n === null || n === undefined || isNaN(n)) n = 0;
+      var isaret = n < 0 ? '-' : '';
+      var parca = Math.abs(n).toFixed(ondalik).split('.');
+      var tam = parca[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return isaret + tam + (ondalik > 0 ? ',' + parca[1] : '');
+    }
+
+    function alsatPortfoyUygula(data) {
+      return fetch('https://mbsarsiv-web.github.io/alsat/veriler.json?t=' + Date.now())
+        .then(function (r) { return r.json(); })
+        .then(function (allData) {
+          if (!Array.isArray(allData) || !data || !data.maliyetHisse) return data;
+          var fiyatHarita = {};
+          (data.maliyetHisse.satirlar || []).forEach(function (row) {
+            var k = (row[0] || '').toString().trim().toUpperCase();
+            if (k) fiyatHarita[k] = { fiyat: alsatSayiOku(row[1]), degisim: alsatSayiOku(row[4]) };
+          });
+
+          var chrono = allData.slice().sort(function (a, b) {
+            if (a.tarih !== b.tarih) return (a.tarih || '').localeCompare(b.tarih || '');
+            var ra = (a.islem_tipi || '').indexOf('SATIŞ') > -1 ? 2 : (a.islem_tipi === 'TEMETTÜ' ? 1 : 0);
+            var rb = (b.islem_tipi || '').indexOf('SATIŞ') > -1 ? 2 : (b.islem_tipi === 'TEMETTÜ' ? 1 : 0);
+            return ra - rb;
+          });
+
+          var byKH = {};
+          chrono.forEach(function (r) {
+            var key = (r.araci_kurum || '') + '||' + (r.hisse || '');
+            var isFon = (r.islem_tipi || '').indexOf('FON') > -1;
+            if (!byKH[key]) byKH[key] = { hisse: (r.hisse || '').toUpperCase(), isFon: isFon, lot: 0, ham_maliyet_tl: 0, son_fiyat: 0 };
+            var p = byKH[key];
+            if (r.islem_tipi === 'TEMETTÜ') return;
+            var lot = Number(r.lot) || 0;
+            var tl = Number(r.toplam_deger) || 0;
+            p.son_fiyat = Number(r.fiyat) || p.son_fiyat;
+            if ((r.islem_tipi || '').indexOf('SATIŞ') > -1) {
+              if (p.lot > 0) {
+                var oran = Math.min(lot, p.lot) / p.lot;
+                p.ham_maliyet_tl -= p.ham_maliyet_tl * oran;
+              }
+              p.lot -= lot;
+              if (Math.abs(p.lot) < 0.005) { p.lot = 0; p.ham_maliyet_tl = 0; }
+            } else {
+              var lotHam = Number(r.lot_ham), fiyatHam = Number(r.fiyat_ham);
+              var hamTutar = (r.lot_ham !== undefined && r.lot_ham !== null && r.fiyat_ham !== undefined && r.fiyat_ham !== null && isFinite(lotHam) && isFinite(fiyatHam))
+                ? (lotHam * fiyatHam)
+                : ((lot > 0 && r.fiyat !== undefined && r.fiyat !== null && isFinite(Number(r.fiyat))) ? (lot * Number(r.fiyat)) : tl);
+              p.lot += lot;
+              p.ham_maliyet_tl += hamTutar;
+            }
+          });
+
+          var hisseMap = {};
+          Object.keys(byKH).forEach(function (k) {
+            var p = byKH[k];
+            if (p.isFon || p.lot < 1) return;
+            if (!hisseMap[p.hisse]) hisseMap[p.hisse] = { hisse: p.hisse, lot: 0, ham_maliyet_tl: 0, son_fiyat: 0 };
+            hisseMap[p.hisse].lot += p.lot;
+            hisseMap[p.hisse].ham_maliyet_tl += p.ham_maliyet_tl;
+            if (p.son_fiyat > 0) hisseMap[p.hisse].son_fiyat = p.son_fiyat;
+          });
+
+          var yeniSatirlar = [], topToplam = 0, topGunluk = 0, topKz = 0, topMaliyet = 0;
+          Object.keys(hisseMap).sort().forEach(function (kod) {
+            var h = hisseMap[kod];
+            var ref = fiyatHarita[kod] || { fiyat: h.son_fiyat, degisim: 0 };
+            var fiyat = ref.fiyat > 0 ? ref.fiyat : h.son_fiyat;
+            var degisim = ref.degisim || 0;
+            var birimMaliyet = h.lot > 0 ? (h.ham_maliyet_tl / h.lot) : 0;
+            var toplam = h.lot * fiyat;
+            var kz = h.lot * (fiyat - birimMaliyet);
+            var kzY = birimMaliyet > 0 ? ((fiyat / birimMaliyet) - 1) * 100 : 0;
+            var onceki = (1 + degisim / 100) > 0 ? fiyat / (1 + degisim / 100) : fiyat;
+            var gunluk = h.lot * (fiyat - onceki);
+            topToplam += toplam; topGunluk += gunluk; topKz += kz; topMaliyet += h.ham_maliyet_tl;
+            yeniSatirlar.push({ kod: kod, fiyat: fiyat, lot: h.lot, maliyet: birimMaliyet, degisim: degisim, gunluk: gunluk, kz: kz, kzY: kzY, toplam: toplam });
+          });
+
+          data.maliyetHisse.satirlar = yeniSatirlar.map(function (s) {
+            var dagilim = topToplam > 0 ? (s.toplam / topToplam) * 100 : 0;
+            return [
+              s.kod,
+              alsatSayiYaz(s.fiyat, 2),
+              alsatSayiYaz(s.lot, 0),
+              alsatSayiYaz(s.maliyet, 2),
+              alsatSayiYaz(s.degisim, 2) + '%',
+              alsatSayiYaz(s.gunluk, 2) + 'TL',
+              alsatSayiYaz(s.kz, 2) + 'TL',
+              alsatSayiYaz(s.kzY, 2) + '%',
+              alsatSayiYaz(s.toplam, 0) + 'TL',
+              alsatSayiYaz(dagilim, 2) + '%'
+            ];
+          });
+
+          if (data.maliyetHisse.altHesaplamalar && data.maliyetHisse.altHesaplamalar.length > 0) {
+            var topKzY = topMaliyet > 0 ? (topKz / topMaliyet) * 100 : 0;
+            var alt = data.maliyetHisse.altHesaplamalar[0];
+            if (alt && alt.length >= 9) {
+              alt[5] = alsatSayiYaz(topGunluk, 2) + 'TL';
+              alt[6] = alsatSayiYaz(topKz, 2) + 'TL';
+              alt[7] = alsatSayiYaz(topKzY, 2) + '%';
+              alt[8] = alsatSayiYaz(topToplam, 0) + 'TL';
+            }
+          }
+          return data;
+        })
+        .catch(function () { return data; });
+    }
+
     function verileriYukle() {
       if(!API_SIFRE) return;
 
@@ -1351,7 +1469,7 @@
             }
             return;
           }
-          var data = result.veri;
+          return alsatPortfoyUygula(result.veri).then(function (data) {
 
           document.getElementById('loading').style.display = 'none';
 
@@ -1500,6 +1618,7 @@
 
           var simdi = new Date();
           document.getElementById('son-guncelleme').innerText = simdi.getHours().toString().padStart(2, '0') + ':' + simdi.getMinutes().toString().padStart(2, '0') + ':' + simdi.getSeconds().toString().padStart(2, '0');
+          });
         }).catch(error => { console.error("Veri hatası", error); });
     }
 
