@@ -34,17 +34,21 @@ ARSIV_PATH = Path("fon_arsiv.json")
 CIKTI_PATH = Path("fon_veriler.json")
 
 VARSAYILAN_SOZLUK = {
-    "KZL": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
-    "GGK": "INVEO PORTFÖY ALTIN FON",
-    "THF": "TERA PORTFÖY HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
-    "HRZ": "AKTİF PORTFÖY DİST HALKA",
-    "MTH": "MT PORTFÖY BİRİNCİ HİSSE SENEDİ FONU (HİSSE SENEDİ YOĞUN FON)",
-    "DDH": "TERA PORTFÖY DÖRDÜNCÜ",
+    "AFT": "AK PORTFÖY YENİ TEKNOLOJİLER YABANCI HİSSE SENEDİ FONU",
     "BDS": "BULLS PORTFÖY ALTINCI HİSSE SENEDİ SERBEST FON (HİSSE SENEDİ YOĞUN FON)",
-    "PNU": "PUSULA PORTFÖY İKİNCİ PARA PİYASASI (TL) FONU",
+    "DDH": "TERA PORTFÖY DÖRDÜNCÜ",
+    "GGK": "INVEO PORTFÖY ALTIN FON",
+    "HRZ": "AKTİF PORTFÖY DİST HALKA",
+    "IDH": "İŞ PORTFÖY BIST 100 DIŞI ŞİRKETLER HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
     "KHA": "PARDUS PORTFÖY İKİNCİ HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
-    "PPJ": "AK PORTFÖY İKİNCİ PARA PİYASASI SERBEST (TL) FON",
+    "KZL": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
+    "MAC": "MARMARA CAPİTAL PORTFÖY HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
+    "MTH": "MT PORTFÖY BİRİNCİ HİSSE SENEDİ FONU (HİSSE SENEDİ YOĞUN FON)",
     "PLR": "OSMANLI PORTFÖY PARA PİYASASI FONU",
+    "PNU": "PUSULA PORTFÖY İKİNCİ PARA PİYASASI (TL) FONU",
+    "PPJ": "AK PORTFÖY İKİNCİ PARA PİYASASI SERBEST (TL) FON",
+    "THF": "TERA PORTFÖY HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
+    "TUA": "TEB PORTFÖY ALTIN FONU",
 }
 
 
@@ -108,7 +112,7 @@ def fetch_url(url: str, timeout: int = 30) -> str:
 def fvt_uzun_ad_bul(kod: str) -> str | None:
     url = FVT_FON_URL.format(kod=urllib.parse.quote(kod))
     try:
-        page = fetch_url(url, timeout=20)
+        page = fetch_url(url, timeout=8)
         m_h1 = re.search(r'<h1[^>]*class="sr-only"[^>]*>(.*?)</h1>', page, re.IGNORECASE | re.DOTALL)
         if m_h1:
             temiz = re.sub(r"<!--.*?-->", "", m_h1.group(1), flags=re.DOTALL)
@@ -129,7 +133,7 @@ def fintables_uzun_ad_bul(kod: str) -> str | None:
         return ad
     url = FINTABLES_FON_URL.format(kod=urllib.parse.quote(kod))
     try:
-        page = fetch_url(url, timeout=20)
+        page = fetch_url(url, timeout=8)
         m = re.search(r"<title[^>]*>(.*?)</title>", page, re.IGNORECASE | re.DOTALL)
         if not m:
             return None
@@ -326,9 +330,10 @@ def main() -> None:
     arsiv: dict[str, list[dict]] = load_json(ARSIV_PATH, {})
 
     sozluk_degisti = False
-    if sozluk.get("GGK") == "INVE0 PORTFÖY ALTIN FONU":
-        sozluk["GGK"] = "INVEO PORTFÖY ALTIN FON"
-        sozluk_degisti = True
+    for vk, vad in VARSAYILAN_SOZLUK.items():
+        if not sozluk.get(vk) or (vk == "GGK" and sozluk.get(vk) == "INVE0 PORTFÖY ALTIN FONU"):
+            sozluk[vk] = vad
+            sozluk_degisti = True
 
     aktif_kodlar, son_fiyatlar = alsat_fonlari_oku()
     print(f"Aktif fon kodlari ({len(aktif_kodlar)}): {', '.join(aktif_kodlar)}")
