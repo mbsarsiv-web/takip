@@ -836,13 +836,15 @@
       } catch (e) {}
 
       var tok = localStorage.getItem('alsat_token') || localStorage.getItem('pusu_gh_token') || '';
+      if (API_SIFRE) {
+        fetch(API_URL + '?islem=fonTanit&kod=' + encodeURIComponent(kod) + '&ad=' + encodeURIComponent(ad) + '&sifre=' + encodeURIComponent(API_SIFRE) + '&t=' + Date.now()).catch(function () {});
+      }
       if (!tok) {
-        tok = (prompt('GitHub sözlüğüne kaydetmek için GitHub Token girin (bir kez sorulur):') || '').trim();
-        if (!tok) {
-          durumGoster('⚠️ Yerel kaydedildi (GitHub token girilmedi).');
-          return;
-        }
-        localStorage.setItem('pusu_gh_token', tok);
+        durumGoster('✔ ' + kod + ' kaydedildi.');
+        if (btn) { btn.innerText = '✔ Kaydedildi'; }
+        window.acikFonDetaylari[kod] = false;
+        setTimeout(function () { verileriYukle(); }, 800);
+        return;
       }
 
       if (btn) { btn.disabled = true; btn.innerText = 'Kaydediliyor...'; }

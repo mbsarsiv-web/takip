@@ -35,15 +35,18 @@ CIKTI_PATH = Path("fon_veriler.json")
 
 VARSAYILAN_SOZLUK = {
     "AFT": "AK PORTFÖY YENİ TEKNOLOJİLER YABANCI HİSSE SENEDİ FONU",
+    "AIS": "AK PORTFÖY PARA PİYASASI KATILIM FONU",
     "BDS": "BULLS PORTFÖY ALTINCI HİSSE SENEDİ SERBEST FON (HİSSE SENEDİ YOĞUN FON)",
     "DDH": "TERA PORTFÖY DÖRDÜNCÜ",
     "GGK": "INVEO PORTFÖY ALTIN FON",
-    "HRZ": "AKTİF PORTFÖY DİST HALKA",
+    "GPN": "GARANTİ PORTFÖY PARA PİYASASI KATILIM (TL) FONU",
+    "HRZ": "AKTİF PORTFÖY BIST HALKA ARZ ŞİRKETLERİ HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
     "IDH": "İŞ PORTFÖY BIST 100 DIŞI ŞİRKETLER HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
     "KHA": "PARDUS PORTFÖY İKİNCİ HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
     "KZL": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
     "MAC": "MARMARA CAPİTAL PORTFÖY HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
     "MTH": "MT PORTFÖY BİRİNCİ HİSSE SENEDİ FONU (HİSSE SENEDİ YOĞUN FON)",
+    "NNF": "HEDEF PORTFÖY BİRİNCİ HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
     "PLR": "OSMANLI PORTFÖY PARA PİYASASI FONU",
     "PNU": "PUSULA PORTFÖY İKİNCİ PARA PİYASASI (TL) FONU",
     "PPJ": "AK PORTFÖY İKİNCİ PARA PİYASASI SERBEST (TL) FON",
@@ -331,7 +334,7 @@ def main() -> None:
 
     sozluk_degisti = False
     for vk, vad in VARSAYILAN_SOZLUK.items():
-        if not sozluk.get(vk) or (vk == "GGK" and sozluk.get(vk) == "INVE0 PORTFÖY ALTIN FONU"):
+        if not sozluk.get(vk) or (vk == "GGK" and sozluk.get(vk) == "INVE0 PORTFÖY ALTIN FONU") or (vk == "HRZ" and sozluk.get(vk) == "AKTİF PORTFÖY DİST HALKA"):
             sozluk[vk] = vad
             sozluk_degisti = True
 
