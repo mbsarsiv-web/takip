@@ -1,8 +1,17 @@
 {
-  "son_guncelleme": "19.12.2026 15:10",
+  "son_guncelleme": "19.12.2026 15:16",
   "sayfa_tarihi": "2026-12-19",
   "guncelleme_tarihi": "2026-12-19",
   "fonlar": {
+    "GGK": {
+      "kod": "GGK",
+      "uzun_ad": "INVEO PORTFÖY ALTIN FON",
+      "ing_ad": "INVEO PORTFÖY ALTIN FON",
+      "fiyat": 12.671067,
+      "onceki_fiyat": 12.625187,
+      "degisim_yuzde": 0.36340055794816806,
+      "kaynak": "ING"
+    },
     "KZL": {
       "kod": "KZL",
       "uzun_ad": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
