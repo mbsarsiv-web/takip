@@ -556,9 +556,13 @@
       sessionStorage.setItem("pusu_sifre", API_SIFRE);
       document.getElementById("login-screen").style.display = "none";
       document.getElementById("main-app").style.display = "block";
+      try {
+        var onbellek = localStorage.getItem('pusu_son_veri');
+        if (onbellek) { verileriEkranaUygula(JSON.parse(onbellek)); }
+      } catch (eC) {}
       verileriYukle();
       if (yenilemeZamanlayici) clearInterval(yenilemeZamanlayici);
-      yenilemeZamanlayici = setInterval(verileriYukle, 10000); 
+      yenilemeZamanlayici = setInterval(verileriYukle, 30000);
     }
 
     function sekmeAc(evt, tabId) {
@@ -1683,45 +1687,10 @@
         .catch(function () { return data; });
     }
 
-    function verileriYukle() {
-      if(!API_SIFRE) return;
+    var veriYukleniyorBaslangic = 0;
 
-      // Bekleyen / giden bir yazma varken veri çekme: eski değer ekrandaki girişi ezmesin.
-      // (Kuyruk bitince yazmaIsle zaten verileriYukle'yi tekrar çağırır.)
-      if (yazmaAktif || yazmaKuyrugu.length > 0) return;
-
-      var istekNo = ++veriIstekNo;
-      var baslangic = Date.now();
-
-      var cacheBuster = "&t=" + new Date().getTime();
-      var fetchUrl = API_URL + "?islem=veriGetir&sifre=" + encodeURIComponent(API_SIFRE) + cacheBuster;
-
-      fetch(fetchUrl)
-        .then(response => response.json())
-        .then(result => {
-          // 1) Daha yeni bir istek zaten ekrana uygulandıysa bu eski yanıtı at
-          if (istekNo < sonUygulananIstekNo) return;
-
-          // 2) Bu istek sırasında bir yazma başladıysa/bittiyse yanıt ESKİ olabilir: ekrana uygulama
-          if (yazmaAktif || yazmaKuyrugu.length > 0) return;
-          if (baslangic < sonYazmaZamani) {
-            if (!yenidenYuklemeZamanlayici) {
-              yenidenYuklemeZamanlayici = setTimeout(function () { yenidenYuklemeZamanlayici = null; verileriYukle(); }, 800);
-            }
-            return;
-          }
-
-          sonUygulananIstekNo = istekNo;
-
-          if (!result || !result.basari) {
-            if (result && result.hata && result.hata.indexOf("Yetkisiz") > -1) {
-              sessionStorage.removeItem("pusu_sifre");
-              alert(result.hata);
-              location.reload();
-            }
-            return;
-          }
-          return alsatPortfoyUygula(result.veri).then(function (data) {
+    function verileriEkranaUygula(hamVeri) {
+      return alsatPortfoyUygula(hamVeri).then(function (data) {
 
           document.getElementById('loading').style.display = 'none';
 
@@ -1870,15 +1839,66 @@
 
           var simdi = new Date();
           document.getElementById('son-guncelleme').innerText = simdi.getHours().toString().padStart(2, '0') + ':' + simdi.getMinutes().toString().padStart(2, '0') + ':' + simdi.getSeconds().toString().padStart(2, '0');
-          });
-        }).catch(error => { console.error("Veri hatası", error); });
+      });
+    }
+
+    function verileriYukle() {
+      if(!API_SIFRE) return;
+      if (yazmaAktif || yazmaKuyrugu.length > 0) return;
+      if (veriYukleniyorBaslangic > 0 && (Date.now() - veriYukleniyorBaslangic) < 45000) return;
+
+      veriYukleniyorBaslangic = Date.now();
+      var istekNo = ++veriIstekNo;
+      var baslangic = Date.now();
+
+      var cacheBuster = "&t=" + new Date().getTime();
+      var fetchUrl = API_URL + "?islem=veriGetir&sifre=" + encodeURIComponent(API_SIFRE) + cacheBuster;
+
+      fetch(fetchUrl)
+        .then(response => response.json())
+        .then(result => {
+          veriYukleniyorBaslangic = 0;
+          if (istekNo < sonUygulananIstekNo) return;
+          if (yazmaAktif || yazmaKuyrugu.length > 0) return;
+          if (baslangic < sonYazmaZamani) {
+            if (!yenidenYuklemeZamanlayici) {
+              yenidenYuklemeZamanlayici = setTimeout(function () { yenidenYuklemeZamanlayici = null; verileriYukle(); }, 800);
+            }
+            return;
+          }
+
+          sonUygulananIstekNo = istekNo;
+
+          if (!result || !result.basari) {
+            if (result && result.hata && result.hata.indexOf("Yetkisiz") > -1) {
+              sessionStorage.removeItem("pusu_sifre");
+              alert(result.hata);
+              location.reload();
+            }
+            return;
+          }
+          try { localStorage.setItem('pusu_son_veri', JSON.stringify(result.veri)); } catch (eLs) {}
+          return verileriEkranaUygula(result.veri);
+        }).catch(error => {
+          veriYukleniyorBaslangic = 0;
+          console.error("Veri hatası", error);
+        });
     }
 
     window.onload = function() {
       tvModuUygula(tvModuAlgila());
       tickerAkisBaslat();
       if(!API_SIFRE) { document.getElementById("login-screen").style.display = "flex"; document.getElementById("main-app").style.display = "none"; } 
-      else { document.getElementById("login-screen").style.display = "none"; document.getElementById("main-app").style.display = "block"; verileriYukle(); yenilemeZamanlayici = setInterval(verileriYukle, 10000); }
+      else {
+        document.getElementById("login-screen").style.display = "none";
+        document.getElementById("main-app").style.display = "block";
+        try {
+          var onbellek = localStorage.getItem('pusu_son_veri');
+          if (onbellek) { verileriEkranaUygula(JSON.parse(onbellek)); }
+        } catch (eC) {}
+        verileriYukle();
+        yenilemeZamanlayici = setInterval(verileriYukle, 30000);
+      }
     };
   </script>
 </body>
