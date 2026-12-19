@@ -1334,6 +1334,7 @@
         .then(function (r) { return r.json(); })
         .then(function (json) {
           var allData = Array.isArray(json) ? json : (json && Array.isArray(json.islemler) ? json.islemler : null);
+          var guncelFiyatlar = (json && json.guncel_fiyatlar) ? json.guncel_fiyatlar : {};
           if (!allData || !data || !data.maliyetHisse) return data;
           var fiyatHarita = {};
           (data.maliyetHisse.satirlar || []).forEach(function (row) {
@@ -1388,8 +1389,8 @@
           var yeniSatirlar = [], topToplam = 0, topGunluk = 0, topKz = 0, topMaliyet = 0;
           Object.keys(hisseMap).sort().forEach(function (kod) {
             var h = hisseMap[kod];
-            var ref = fiyatHarita[kod] || { fiyat: h.son_fiyat, degisim: 0 };
-            var fiyat = ref.fiyat > 0 ? ref.fiyat : h.son_fiyat;
+            var ref = fiyatHarita[kod] || { fiyat: (guncelFiyatlar[kod] || h.son_fiyat), degisim: 0 };
+            var fiyat = ref.fiyat > 0 ? ref.fiyat : (guncelFiyatlar[kod] || h.son_fiyat);
             var degisim = ref.degisim || 0;
             var birimMaliyet = h.lot > 0 ? (h.ham_maliyet_tl / h.lot) : 0;
             var toplam = h.lot * fiyat;
