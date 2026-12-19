@@ -1386,6 +1386,32 @@
             if (p.son_fiyat > 0) hisseMap[p.hisse].son_fiyat = p.son_fiyat;
           });
 
+          var eksikKodlar = Object.keys(hisseMap).filter(function (kod) { return !fiyatHarita[kod]; });
+          var tvPromise = (eksikKodlar.length > 0)
+            ? fetch('https://scanner.tradingview.com/turkey/scan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  symbols: { tickers: eksikKodlar.map(function (k) { return 'BIST:' + k; }) },
+                  columns: ['close', 'change']
+                })
+              })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (tvJson) {
+                if (tvJson && Array.isArray(tvJson.data)) {
+                  tvJson.data.forEach(function (item) {
+                    var kod = (item.s || '').replace('BIST:', '').toUpperCase();
+                    var d = item.d || [];
+                    if (kod && typeof d[0] === 'number' && d[0] > 0) {
+                      fiyatHarita[kod] = { fiyat: d[0], degisim: (typeof d[1] === 'number') ? d[1] : 0 };
+                    }
+                  });
+                }
+              })
+              .catch(function () { return null; })
+            : Promise.resolve();
+
+          return tvPromise.then(function () {
           var yeniSatirlar = [], topToplam = 0, topGunluk = 0, topKz = 0, topMaliyet = 0;
           Object.keys(hisseMap).sort().forEach(function (kod) {
             var h = hisseMap[kod];
@@ -1496,6 +1522,7 @@
             }
           }
           return data;
+          });
         })
         .catch(function () { return data; });
     }
