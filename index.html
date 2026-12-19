@@ -1401,9 +1401,13 @@
             yeniSatirlar.push({ kod: kod, fiyat: fiyat, lot: h.lot, maliyet: birimMaliyet, degisim: degisim, gunluk: gunluk, kz: kz, kzY: kzY, toplam: toplam });
           });
 
-          data.maliyetHisse.satirlar = yeniSatirlar.map(function (s) {
+          var anaPortfoyList = ['AKSA', 'ANHYT', 'CLEBI', 'DOAS', 'ENJSA', 'FROTO', 'ISDMR', 'ISMEN', 'TRGYO', 'TTRAK', 'TUPRS'];
+          var halkaArzList = ['BETAE', 'GOLDA', 'MASFN', 'METEN', 'ORZAX', 'SOHOE'];
+          var gAna = [], gKucuk = [], gHalka = [];
+
+          yeniSatirlar.forEach(function (s) {
             var dagilim = topToplam > 0 ? (s.toplam / topToplam) * 100 : 0;
-            return [
+            var row = [
               s.kod,
               alsatSayiYaz(s.fiyat, 2),
               alsatSayiYaz(s.lot, 0),
@@ -1415,7 +1419,17 @@
               alsatSayiYaz(s.toplam, 0) + 'TL',
               alsatSayiYaz(dagilim, 2) + '%'
             ];
+            if (anaPortfoyList.indexOf(s.kod) > -1) gAna.push(row);
+            else if (halkaArzList.indexOf(s.kod) > -1) gHalka.push(row);
+            else gKucuk.push(row);
           });
+
+          var bos = ['', '', '', '', '', '', '', '', '', ''];
+          var birlesik = [];
+          if (gAna.length > 0) birlesik = birlesik.concat(gAna);
+          if (gKucuk.length > 0) { if (birlesik.length > 0) birlesik.push(bos.slice()); birlesik = birlesik.concat(gKucuk); }
+          if (gHalka.length > 0) { if (birlesik.length > 0) birlesik.push(bos.slice()); birlesik = birlesik.concat(gHalka); }
+          data.maliyetHisse.satirlar = birlesik;
 
           if (data.maliyetHisse.altHesaplamalar && data.maliyetHisse.altHesaplamalar.length > 0) {
             var topKzY = topMaliyet > 0 ? (topKz / topMaliyet) * 100 : 0;
