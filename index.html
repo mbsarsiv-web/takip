@@ -97,11 +97,10 @@
     #hisse-alimi-tab .ha-toplam-satiri td:first-child { width: auto; }
     #hisse-alimi-tab .ha-toplam-satiri td:last-child { width: auto; }
 
-    /* FONLAR TABLOSU: FON ADI TAM SIĞAR, DİĞER SÜTUNLAR İÇERİĞİ KADAR DARALIR */
-    #maliyet-fon-tab table { width: 100%; table-layout: auto; font-size: 11.5px; }
-    #maliyet-fon-tab th, #maliyet-fon-tab td { padding: 4px 5px; white-space: nowrap; }
-    #maliyet-fon-tab th:not(:nth-child(2)), #maliyet-fon-tab td:not(:nth-child(2)) { width: 1%; }
-    #maliyet-fon-tab th:nth-child(2), #maliyet-fon-tab td:nth-child(2) { width: auto; }
+    /* FONLAR TABLOSU: DENGELİ SÜTUN GENİŞLİĞİ */
+    #maliyet-fon-tab table { width: 100%; table-layout: auto; font-size: 12px; }
+    #maliyet-fon-tab th, #maliyet-fon-tab td { padding: 4px 7px; white-space: nowrap; }
+    #maliyet-fon-tab th:nth-child(2), #maliyet-fon-tab td:nth-child(2) { max-width: 310px; overflow: hidden; text-overflow: ellipsis; }
 
     #genel-tablo-table { 
         width: 85% !important; 
