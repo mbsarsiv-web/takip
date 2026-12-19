@@ -1329,10 +1329,29 @@
       return isaret + tam + (ondalik > 0 ? ',' + parca[1] : '');
     }
 
+    function oncekiIsGunuStr() {
+      var d = new Date();
+      for (var i = 0; i < 7; i++) {
+        d.setDate(d.getDate() - 1);
+        var g = d.getDay();
+        if (g !== 0 && g !== 6) {
+          var y = d.getFullYear();
+          var m = ('0' + (d.getMonth() + 1)).slice(-2);
+          var day = ('0' + d.getDate()).slice(-2);
+          return y + '-' + m + '-' + day;
+        }
+      }
+      return '';
+    }
+
     function alsatPortfoyUygula(data) {
-      return fetch('https://mbsarsiv-web.github.io/alsat/veriler.json?t=' + Date.now())
-        .then(function (r) { return r.json(); })
-        .then(function (json) {
+      return Promise.all([
+        fetch('https://mbsarsiv-web.github.io/alsat/veriler.json?t=' + Date.now()).then(function (r) { return r.json(); }),
+        fetch('https://mbsarsiv-web.github.io/takip/fon_veriler.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      ])
+        .then(function (sonuclar) {
+          var json = sonuclar[0];
+          var fonVeriler = sonuclar[1];
           var allData = Array.isArray(json) ? json : (json && Array.isArray(json.islemler) ? json.islemler : null);
           var guncelFiyatlar = (json && json.guncel_fiyatlar) ? json.guncel_fiyatlar : {};
           if (!allData || !data || !data.maliyetHisse) return data;
@@ -1494,6 +1513,137 @@
             });
           }
 
+          var fonOzet = null;
+          if (data.maliyetFon && fonVeriler && fonVeriler.fonlar && Object.keys(fonVeriler.fonlar).length > 0) {
+            var fonSheetHarita = {};
+            (data.maliyetFon.satirlar || []).forEach(function (row) {
+              var k = (row[0] || '').toString().trim().toUpperCase();
+              if (k) fonSheetHarita[k] = { fiyat: alsatSayiOku(row[1]), degisim: alsatSayiOku(row[4]) };
+            });
+
+            var fonByKod = {};
+            var kesimTarih = oncekiIsGunuStr();
+            chrono.forEach(function (r) {
+              var tip = r.islem_tipi || '';
+              if (tip.indexOf('FON') === -1) return;
+              var kod = (r.hisse || '').toString().trim().toUpperCase();
+              if (!kod) return;
+              if (!fonByKod[kod]) fonByKod[kod] = { kod: kod, lot: 0, maliyet_tl: 0, ham_maliyet_tl: 0, son_fiyat: 0, fifo: [] };
+              var fp = fonByKod[kod];
+              var lot = Number(r.lot) || 0;
+              var tl = Number(r.toplam_deger) || 0;
+              var fyt = Number(r.fiyat) || 0;
+              if (fyt > 0) fp.son_fiyat = fyt;
+              if (tip.indexOf('SATIŞ') > -1) {
+                if (fp.lot > 0) {
+                  var oran = Math.min(lot, fp.lot) / fp.lot;
+                  fp.maliyet_tl -= fp.maliyet_tl * oran;
+                  fp.ham_maliyet_tl -= fp.ham_maliyet_tl * oran;
+                }
+                fp.lot -= lot;
+                var kalan = lot;
+                while (kalan > 0 && fp.fifo.length > 0) {
+                  if (fp.fifo[0].lot <= kalan) { kalan -= fp.fifo[0].lot; fp.fifo.shift(); }
+                  else { fp.fifo[0].lot -= kalan; kalan = 0; }
+                }
+                if (Math.abs(fp.lot) < 0.005) { fp.lot = 0; fp.maliyet_tl = 0; fp.ham_maliyet_tl = 0; fp.fifo = []; }
+              } else if (tip.indexOf('ALIŞ') > -1) {
+                var tlMal = (r.maliyet_tutari !== undefined && r.maliyet_tutari !== null) ? Number(r.maliyet_tutari) : tl;
+                var lotH = Number(r.lot_ham), fytH = Number(r.fiyat_ham);
+                var hamT = (r.lot_ham !== undefined && r.lot_ham !== null && r.fiyat_ham !== undefined && r.fiyat_ham !== null && isFinite(lotH) && isFinite(fytH))
+                  ? (lotH * fytH)
+                  : ((lot > 0 && fyt > 0) ? (lot * fyt) : tl);
+                fp.lot += lot;
+                fp.maliyet_tl += tlMal;
+                fp.ham_maliyet_tl += hamT;
+                fp.fifo.push({ lot: lot, fiyat: fyt > 0 ? fyt : (lot > 0 ? tlMal / lot : 0), tarih: r.tarih || '' });
+              }
+            });
+
+            var fonSutunSayisi = (data.maliyetFon.basliklar && data.maliyetFon.basliklar.length) ? data.maliyetFon.basliklar.length : 10;
+            var fonSatirList = [];
+            var fTopToplam = 0, fTopGunluk = 0, fTopKz = 0, fTopMaliyet = 0;
+
+            Object.keys(fonByKod).sort().forEach(function (kod) {
+              var fp = fonByKod[kod];
+              if (fp.lot < 1) return;
+              var ingBilgi = fonVeriler.fonlar[kod];
+              var sRef = fonSheetHarita[kod] || {};
+              var fiyat = (ingBilgi && ingBilgi.fiyat > 0) ? ingBilgi.fiyat : (sRef.fiyat > 0 ? sRef.fiyat : fp.son_fiyat);
+              if (!(fiyat > 0)) return;
+              var oncekiFiyat = (ingBilgi && ingBilgi.onceki_fiyat > 0) ? ingBilgi.onceki_fiyat : 0;
+              var degisim = 0;
+              if (ingBilgi && oncekiFiyat > 0) {
+                degisim = (ingBilgi.degisim_yuzde !== undefined) ? ingBilgi.degisim_yuzde : ((fiyat / oncekiFiyat - 1) * 100);
+              } else if (sRef.degisim) {
+                degisim = sRef.degisim;
+                if ((1 + degisim / 100) > 0) oncekiFiyat = fiyat / (1 + degisim / 100);
+              }
+
+              var birimMal = fp.lot > 0 ? (fp.ham_maliyet_tl / fp.lot) : 0;
+              var toplam = fp.lot * fiyat;
+              var kz = fp.lot * (fiyat - birimMal);
+              var kzY = birimMal > 0 ? ((fiyat - birimMal) / birimMal) * 100 : 0;
+
+              var yeniLot = 0, yeniDeger = 0;
+              fp.fifo.forEach(function (item) {
+                if (kesimTarih && item.tarih && item.tarih >= kesimTarih) {
+                  yeniLot += item.lot;
+                  yeniDeger += item.lot * item.fiyat;
+                }
+              });
+              if (yeniLot > fp.lot) { yeniDeger = yeniDeger * (fp.lot / yeniLot); yeniLot = fp.lot; }
+              var eskiLot = fp.lot - yeniLot;
+              var gunlukKz = (yeniLot * fiyat) - yeniDeger;
+              if (eskiLot > 0.000001 && oncekiFiyat > 0) gunlukKz += eskiLot * (fiyat - oncekiFiyat);
+              if (eskiLot <= 0.000001) gunlukKz = kz;
+
+              fTopToplam += toplam; fTopGunluk += gunlukKz; fTopKz += kz; fTopMaliyet += fp.lot * birimMal;
+              fonSatirList.push({ kod: kod, fiyat: fiyat, lot: fp.lot, maliyet: birimMal, degisim: degisim, gunluk: gunlukKz, kz: kz, kzY: kzY, toplam: toplam });
+            });
+
+            if (fonSatirList.length > 0) {
+              data.maliyetFon.satirlar = fonSatirList.map(function (s) {
+                var dagilim = fTopToplam > 0 ? (s.toplam / fTopToplam) * 100 : 0;
+                var row = [
+                  s.kod,
+                  alsatSayiYaz(s.fiyat, s.fiyat < 10 ? 4 : 2),
+                  alsatSayiYaz(s.lot, 0),
+                  alsatSayiYaz(s.maliyet, s.maliyet < 10 ? 4 : 2),
+                  alsatSayiYaz(s.degisim, 2) + '%',
+                  alsatSayiYaz(s.gunluk, 2) + 'TL',
+                  alsatSayiYaz(s.kz, 2) + 'TL',
+                  alsatSayiYaz(s.kzY, 2) + '%',
+                  alsatSayiYaz(s.toplam, 0) + 'TL'
+                ];
+                if (fonSutunSayisi >= 10) row.push(alsatSayiYaz(dagilim, 2) + '%');
+                return row;
+              });
+
+              var fUsd = usdKur > 0 ? (fTopToplam / usdKur) : 0;
+              var fGr = grKur > 0 ? (fTopToplam / grKur) : 0;
+              var fKzY = fTopMaliyet > 0 ? (fTopKz / fTopMaliyet) * 100 : 0;
+              fonOzet = { toplam: fTopToplam, gunluk: fTopGunluk, kz: fTopKz, kzY: fKzY, usd: fUsd, gr: fGr };
+              if (data.genelGunluk) data.genelGunluk.fon = fTopGunluk;
+
+              if (data.maliyetFon.altHesaplamalar && data.maliyetFon.altHesaplamalar.length > 0) {
+                data.maliyetFon.altHesaplamalar.forEach(function (alt) {
+                  var metin = (alt || []).join(' ').toUpperCase();
+                  if (metin.indexOf('DOLAR') > -1 && fUsd > 0 && alt.length > 8) {
+                    alt[8] = alsatSayiYaz(fUsd, 2) + '$';
+                  } else if (metin.indexOf('ALTIN') > -1 && fGr > 0 && alt.length > 8) {
+                    alt[8] = alsatSayiYaz(fGr, 0) + 'GR';
+                  } else if (alt && alt.length >= 9 && (alt[8] || '').toString().indexOf('TL') > -1) {
+                    alt[5] = alsatSayiYaz(fTopGunluk, 2) + 'TL';
+                    alt[6] = alsatSayiYaz(fTopKz, 2) + 'TL';
+                    alt[7] = alsatSayiYaz(fKzY, 2) + '%';
+                    alt[8] = alsatSayiYaz(fTopToplam, 0) + 'TL';
+                  }
+                });
+              }
+            }
+          }
+
           if (Array.isArray(data.genelTablo)) {
             var gtH = null, gtF = null, gtT = null;
             data.genelTablo.forEach(function (r) {
@@ -1509,9 +1659,16 @@
               gtH[4] = alsatSayiYaz(topKz, 2) + 'TL';
               gtH[5] = alsatSayiYaz(topKzY, 2) + '%';
             }
+            if (gtF && fonOzet) {
+              gtF[1] = alsatSayiYaz(fonOzet.toplam, 0) + 'TL';
+              if (fonOzet.usd > 0) gtF[2] = alsatSayiYaz(fonOzet.usd, 2) + '$';
+              if (fonOzet.gr > 0) gtF[3] = alsatSayiYaz(fonOzet.gr, 0) + 'GR';
+              gtF[4] = alsatSayiYaz(fonOzet.kz, 2) + 'TL';
+              gtF[5] = alsatSayiYaz(fonOzet.kzY, 2) + '%';
+            }
             if (gtT && gtH && gtF) {
-              var fTl = alsatSayiOku(gtF[1]), fUsd = alsatSayiOku(gtF[2]), fGr = alsatSayiOku(gtF[3]), fKz = alsatSayiOku(gtF[4]);
-              var gTl = topToplam + fTl, gUsd = (topUsd > 0 ? topUsd : alsatSayiOku(gtH[2])) + fUsd, gGr = (topGr > 0 ? topGr : alsatSayiOku(gtH[3])) + fGr, gKz = topKz + fKz;
+              var fTl = alsatSayiOku(gtF[1]), fUsd2 = alsatSayiOku(gtF[2]), fGr2 = alsatSayiOku(gtF[3]), fKz2 = alsatSayiOku(gtF[4]);
+              var gTl = topToplam + fTl, gUsd = (topUsd > 0 ? topUsd : alsatSayiOku(gtH[2])) + fUsd2, gGr = (topGr > 0 ? topGr : alsatSayiOku(gtH[3])) + fGr2, gKz = topKz + fKz2;
               var gKzY = (gTl - gKz) > 0 ? (gKz / (gTl - gKz)) * 100 : 0;
               gtT[1] = alsatSayiYaz(gTl, 0) + 'TL';
               gtT[2] = alsatSayiYaz(gUsd, 2) + '$';
