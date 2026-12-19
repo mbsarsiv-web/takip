@@ -1432,6 +1432,15 @@
           if (gHalka.length > 0) { if (birlesik.length > 0) birlesik.push(bos.slice()); birlesik = birlesik.concat(gHalka); }
           data.maliyetHisse.satirlar = birlesik;
 
+          if (data.hisseAlimi && Array.isArray(data.hisseAlimi.satirlar)) {
+            var maliyetByKod = {};
+            yeniSatirlar.forEach(function (s) { maliyetByKod[s.kod] = alsatSayiYaz(s.maliyet, 2); });
+            data.hisseAlimi.satirlar.forEach(function (r) {
+              var k = (r[1] || '').toString().trim().toUpperCase();
+              if (k && maliyetByKod[k] !== undefined && r.length > 4) r[4] = maliyetByKod[k];
+            });
+          }
+
           if (data.maliyetHisse.altHesaplamalar && data.maliyetHisse.altHesaplamalar.length > 0) {
             var topKzY = topMaliyet > 0 ? (topKz / topMaliyet) * 100 : 0;
             var alt = data.maliyetHisse.altHesaplamalar[0];
