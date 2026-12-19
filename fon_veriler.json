@@ -1,0 +1,16 @@
+{
+  "son_guncelleme": "19.12.2026 15:10",
+  "sayfa_tarihi": "2026-12-19",
+  "guncelleme_tarihi": "2026-12-19",
+  "fonlar": {
+    "KZL": {
+      "kod": "KZL",
+      "uzun_ad": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
+      "ing_ad": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
+      "fiyat": 25.475489,
+      "onceki_fiyat": 25.37266,
+      "degisim_yuzde": 0.4052748115491278,
+      "kaynak": "ING"
+    }
+  }
+}
