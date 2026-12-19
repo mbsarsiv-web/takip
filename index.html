@@ -97,6 +97,20 @@
     #hisse-alimi-tab .ha-toplam-satiri td:first-child { width: auto; }
     #hisse-alimi-tab .ha-toplam-satiri td:last-child { width: auto; }
 
+    /* FONLAR TABLOSU: FON ADI SÜTUNU EKLİ, TEK SATIR VE SÜTUNLAR DARALTILABİLİR */
+    #maliyet-fon-tab table { width: 100%; table-layout: fixed; font-size: 11.5px; }
+    #maliyet-fon-tab th, #maliyet-fon-tab td { padding: 4px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #maliyet-fon-tab th:nth-child(1), #maliyet-fon-tab td:nth-child(1) { width: 5.5%; }
+    #maliyet-fon-tab th:nth-child(2), #maliyet-fon-tab td:nth-child(2) { width: 24.5%; }
+    #maliyet-fon-tab th:nth-child(3), #maliyet-fon-tab td:nth-child(3) { width: 7.5%; }
+    #maliyet-fon-tab th:nth-child(4), #maliyet-fon-tab td:nth-child(4) { width: 7.5%; }
+    #maliyet-fon-tab th:nth-child(5), #maliyet-fon-tab td:nth-child(5) { width: 8%; }
+    #maliyet-fon-tab th:nth-child(6), #maliyet-fon-tab td:nth-child(6) { width: 7.5%; }
+    #maliyet-fon-tab th:nth-child(7), #maliyet-fon-tab td:nth-child(7) { width: 9.5%; }
+    #maliyet-fon-tab th:nth-child(8), #maliyet-fon-tab td:nth-child(8) { width: 10.5%; }
+    #maliyet-fon-tab th:nth-child(9), #maliyet-fon-tab td:nth-child(9) { width: 9%; }
+    #maliyet-fon-tab th:nth-child(10), #maliyet-fon-tab td:nth-child(10) { width: 10.5%; }
+
     #genel-tablo-table { 
         width: 85% !important; 
         min-width: 750px;
@@ -844,7 +858,13 @@
             tr.appendChild(td);
           } else {
             row.forEach(function(d, idx) {
-              var td = document.createElement('td'); td.innerText = d; td.className = (idx === 0) ? "text-left" : "data-bold";
+              var td = document.createElement('td'); td.innerText = d;
+              if (idx === 0 || (headersId === 'maliyet-fon-headers' && idx === 1)) {
+                td.className = "text-left";
+                if (headersId === 'maliyet-fon-headers' && idx === 1 && d) td.title = d;
+              } else {
+                td.className = "data-bold";
+              }
               if (dsIdx.includes(idx) || gkzIdx.includes(idx) || kzIdx.includes(idx)) { var bg = arkaPlanRenkSinifiAl(d); if (bg) td.className += " " + bg; }
               tr.appendChild(td);
             });
@@ -862,7 +882,7 @@
             var td = document.createElement('td'); td.innerText = d; td.className = "alt-hesap-hucre";
             if (idx === 0) td.style.textAlign = "left";
             if (d.toString().toUpperCase().indexOf("DOLAR") > -1 || d.toString().toUpperCase().indexOf("ALTIN") > -1) { td.style.textAlign = "right"; td.style.paddingRight = "10px"; }
-            if (idx === 5 || idx === 6 || idx === 7) { var bg = arkaPlanRenkSinifiAl(d); if (bg) td.className += " " + bg; }
+            if (gkzIdx.includes(idx) || kzIdx.includes(idx)) { var bg = arkaPlanRenkSinifiAl(d); if (bg) td.className += " " + bg; }
             tr.appendChild(td);
           });
           body.appendChild(tr);
@@ -1209,10 +1229,18 @@
        }
 
        if(data.maliyetFon && data.maliyetFon.satirlar) {
+          var fFiyatIdx = 1, fDegIdx = 4;
+          if (Array.isArray(data.maliyetFon.basliklar)) {
+            data.maliyetFon.basliklar.forEach(function(b, bi) {
+              var tb = turkceKarakterTemizle(b);
+              if (tb === "FIYAT") fFiyatIdx = bi;
+              else if (tb.indexOf("DEGISIM") > -1) fDegIdx = bi;
+            });
+          }
           data.maliyetFon.satirlar.forEach(function(f) {
              var ad = f[0];
              if(ad && ad.toString().trim() !== "" && ad !== "TOPLAM") {
-                var fiyat = f[1], degisimRaw = f[4];
+                var fiyat = f[fFiyatIdx], degisimRaw = f[fDegIdx];
                 if (fiyat !== undefined && degisimRaw !== undefined && degisimRaw !== "") {
                    var dVal = parseFloat(degisimRaw.toString().replace('%','').replace(',','.'));
                    if(isNaN(dVal)) dVal = 0;
@@ -1603,14 +1631,23 @@
               if (eskiLot <= 0.000001) gunlukKz = kz;
 
               fTopToplam += toplam; fTopGunluk += gunlukKz; fTopKz += kz; fTopMaliyet += fp.lot * birimMal;
-              fonSatirList.push({ kod: kod, fiyat: fiyat, lot: fp.lot, maliyet: birimMal, degisim: degisim, gunluk: gunlukKz, kz: kz, kzY: kzY, toplam: toplam });
+              var uzunAd = (ingBilgi && ingBilgi.uzun_ad) ? ingBilgi.uzun_ad : '';
+              fonSatirList.push({ kod: kod, uzunAd: uzunAd, fiyat: fiyat, lot: fp.lot, maliyet: birimMal, degisim: degisim, gunluk: gunlukKz, kz: kz, kzY: kzY, toplam: toplam });
             });
 
             if (fonSatirList.length > 0) {
+              var basliklar = Array.isArray(data.maliyetFon.basliklar) ? data.maliyetFon.basliklar.slice() : ['FON', 'FİYAT', 'LOT', 'MALİYET', 'DEĞİŞİM', 'GÜNLÜK K/Z', 'KAR/ZARAR', 'K/Z %', 'TOPLAM'];
+              var fonAdiVarMi = basliklar.some(function (b) { return turkceKarakterTemizle(b) === 'FON ADI'; });
+              if (!fonAdiVarMi) {
+                basliklar.splice(1, 0, 'FON ADI');
+              }
+              data.maliyetFon.basliklar = basliklar;
+
               data.maliyetFon.satirlar = fonSatirList.map(function (s) {
                 var dagilim = fTopToplam > 0 ? (s.toplam / fTopToplam) * 100 : 0;
                 var row = [
                   s.kod,
+                  s.uzunAd,
                   alsatSayiYaz(s.fiyat, s.fiyat < 10 ? 4 : 2),
                   alsatSayiYaz(s.lot, 0),
                   alsatSayiYaz(s.maliyet, s.maliyet < 10 ? 4 : 2),
@@ -1620,7 +1657,7 @@
                   alsatSayiYaz(s.kzY, 2) + '%',
                   alsatSayiYaz(s.toplam, 0) + 'TL'
                 ];
-                if (fonSutunSayisi >= 10) row.push(alsatSayiYaz(dagilim, 2) + '%');
+                if (basliklar.length >= 11) row.push(alsatSayiYaz(dagilim, 2) + '%');
                 return row;
               });
 
@@ -1631,18 +1668,23 @@
               if (data.genelGunluk) data.genelGunluk.fon = fTopGunluk;
 
               if (data.maliyetFon.altHesaplamalar && data.maliyetFon.altHesaplamalar.length > 0) {
-                data.maliyetFon.altHesaplamalar.forEach(function (alt) {
-                  var metin = (alt || []).join(' ').toUpperCase();
-                  if (metin.indexOf('DOLAR') > -1 && fUsd > 0 && alt.length > 8) {
-                    alt[8] = alsatSayiYaz(fUsd, 2) + '$';
-                  } else if (metin.indexOf('ALTIN') > -1 && fGr > 0 && alt.length > 8) {
-                    alt[8] = alsatSayiYaz(fGr, 0) + 'GR';
-                  } else if (alt && alt.length >= 9 && (alt[8] || '').toString().indexOf('TL') > -1) {
-                    alt[5] = alsatSayiYaz(fTopGunluk, 2) + 'TL';
-                    alt[6] = alsatSayiYaz(fTopKz, 2) + 'TL';
-                    alt[7] = alsatSayiYaz(fKzY, 2) + '%';
-                    alt[8] = alsatSayiYaz(fTopToplam, 0) + 'TL';
+                data.maliyetFon.altHesaplamalar = data.maliyetFon.altHesaplamalar.map(function (alt) {
+                  var kopya = (alt || []).slice();
+                  if (!fonAdiVarMi && kopya.length < basliklar.length) {
+                    kopya.splice(1, 0, '');
                   }
+                  var metin = kopya.join(' ').toUpperCase();
+                  if (metin.indexOf('DOLAR') > -1 && fUsd > 0 && kopya.length > 9) {
+                    kopya[9] = alsatSayiYaz(fUsd, 2) + '$';
+                  } else if (metin.indexOf('ALTIN') > -1 && fGr > 0 && kopya.length > 9) {
+                    kopya[9] = alsatSayiYaz(fGr, 0) + 'GR';
+                  } else if (kopya.length >= 10 && (kopya[9] || '').toString().indexOf('TL') > -1) {
+                    kopya[6] = alsatSayiYaz(fTopGunluk, 2) + 'TL';
+                    kopya[7] = alsatSayiYaz(fTopKz, 2) + 'TL';
+                    kopya[8] = alsatSayiYaz(fKzY, 2) + '%';
+                    kopya[9] = alsatSayiYaz(fTopToplam, 0) + 'TL';
+                  }
+                  return kopya;
                 });
               }
             }
