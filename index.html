@@ -1332,8 +1332,9 @@
     function alsatPortfoyUygula(data) {
       return fetch('https://mbsarsiv-web.github.io/alsat/veriler.json?t=' + Date.now())
         .then(function (r) { return r.json(); })
-        .then(function (allData) {
-          if (!Array.isArray(allData) || !data || !data.maliyetHisse) return data;
+        .then(function (json) {
+          var allData = Array.isArray(json) ? json : (json && Array.isArray(json.islemler) ? json.islemler : null);
+          if (!allData || !data || !data.maliyetHisse) return data;
           var fiyatHarita = {};
           (data.maliyetHisse.satirlar || []).forEach(function (row) {
             var k = (row[0] || '').toString().trim().toUpperCase();
