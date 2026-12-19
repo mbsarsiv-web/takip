@@ -1390,7 +1390,6 @@
           var tvPromise = (eksikKodlar.length > 0)
             ? fetch('https://scanner.tradingview.com/turkey/scan', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                   symbols: { tickers: eksikKodlar.map(function (k) { return 'BIST:' + k; }) },
                   columns: ['close', 'change']
