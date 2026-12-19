@@ -1437,18 +1437,62 @@
             yeniSatirlar.forEach(function (s) { maliyetByKod[s.kod] = alsatSayiYaz(s.maliyet, 2); });
             data.hisseAlimi.satirlar.forEach(function (r) {
               var k = (r[1] || '').toString().trim().toUpperCase();
-              if (k && maliyetByKod[k] !== undefined && r.length > 4) r[4] = maliyetByKod[k];
+              if (k && maliyetByKod[k] !== undefined && r.length > 2) r[2] = maliyetByKod[k];
             });
           }
 
+          var usdKur = (json && json.guncel_dolar > 0) ? json.guncel_dolar : 0;
+          var grKur = (json && json.guncel_gr_altin > 0) ? json.guncel_gr_altin : 0;
+          if (Array.isArray(data.makroVeriler)) {
+            data.makroVeriler.forEach(function (m) {
+              if (m.ad === 'DOLAR' && m.fiyat > 0) usdKur = m.fiyat;
+              if (m.ad === 'GRAM ALTIN' && m.fiyat > 0) grKur = m.fiyat;
+            });
+          }
+          var topUsd = usdKur > 0 ? (topToplam / usdKur) : 0;
+          var topGr = grKur > 0 ? (topToplam / grKur) : 0;
+          var topKzY = topMaliyet > 0 ? (topKz / topMaliyet) * 100 : 0;
+
           if (data.maliyetHisse.altHesaplamalar && data.maliyetHisse.altHesaplamalar.length > 0) {
-            var topKzY = topMaliyet > 0 ? (topKz / topMaliyet) * 100 : 0;
-            var alt = data.maliyetHisse.altHesaplamalar[0];
-            if (alt && alt.length >= 9) {
-              alt[5] = alsatSayiYaz(topGunluk, 2) + 'TL';
-              alt[6] = alsatSayiYaz(topKz, 2) + 'TL';
-              alt[7] = alsatSayiYaz(topKzY, 2) + '%';
-              alt[8] = alsatSayiYaz(topToplam, 0) + 'TL';
+            data.maliyetHisse.altHesaplamalar.forEach(function (alt) {
+              var metin = (alt || []).join(' ').toUpperCase();
+              if (metin.indexOf('DOLAR') > -1 && topUsd > 0 && alt.length > 8) {
+                alt[8] = alsatSayiYaz(topUsd, 2) + '$';
+              } else if (metin.indexOf('ALTIN') > -1 && topGr > 0 && alt.length > 8) {
+                alt[8] = alsatSayiYaz(topGr, 0) + 'GR';
+              } else if (alt && alt.length >= 9 && (alt[8] || '').toString().indexOf('TL') > -1) {
+                alt[5] = alsatSayiYaz(topGunluk, 2) + 'TL';
+                alt[6] = alsatSayiYaz(topKz, 2) + 'TL';
+                alt[7] = alsatSayiYaz(topKzY, 2) + '%';
+                alt[8] = alsatSayiYaz(topToplam, 0) + 'TL';
+              }
+            });
+          }
+
+          if (Array.isArray(data.genelTablo)) {
+            var gtH = null, gtF = null, gtT = null;
+            data.genelTablo.forEach(function (r) {
+              var ad = (r[0] || '').toString().trim().toUpperCase().replace(/İ/g, 'I').replace(/Ş/g, 'S');
+              if (ad === 'HISSELER' || ad === 'HİSSELER') gtH = r;
+              else if (ad === 'FONLAR') gtF = r;
+              else if (ad === 'TOPLAM') gtT = r;
+            });
+            if (gtH) {
+              gtH[1] = alsatSayiYaz(topToplam, 0) + 'TL';
+              if (topUsd > 0) gtH[2] = alsatSayiYaz(topUsd, 2) + '$';
+              if (topGr > 0) gtH[3] = alsatSayiYaz(topGr, 0) + 'GR';
+              gtH[4] = alsatSayiYaz(topKz, 2) + 'TL';
+              gtH[5] = alsatSayiYaz(topKzY, 2) + '%';
+            }
+            if (gtT && gtH && gtF) {
+              var fTl = alsatSayiOku(gtF[1]), fUsd = alsatSayiOku(gtF[2]), fGr = alsatSayiOku(gtF[3]), fKz = alsatSayiOku(gtF[4]);
+              var gTl = topToplam + fTl, gUsd = (topUsd > 0 ? topUsd : alsatSayiOku(gtH[2])) + fUsd, gGr = (topGr > 0 ? topGr : alsatSayiOku(gtH[3])) + fGr, gKz = topKz + fKz;
+              var gKzY = (gTl - gKz) > 0 ? (gKz / (gTl - gKz)) * 100 : 0;
+              gtT[1] = alsatSayiYaz(gTl, 0) + 'TL';
+              gtT[2] = alsatSayiYaz(gUsd, 2) + '$';
+              gtT[3] = alsatSayiYaz(gGr, 0) + 'GR';
+              gtT[4] = alsatSayiYaz(gKz, 2) + 'TL';
+              gtT[5] = alsatSayiYaz(gKzY, 2) + '%';
             }
           }
           return data;
