@@ -1597,6 +1597,7 @@
             var degisim = ref.degisim || 0;
             var birimMaliyet = h.lot > 0 ? (h.ham_maliyet_tl / h.lot) : 0;
             var toplam = h.lot * fiyat;
+            if (toplam < 200) return;
             var kz = h.lot * (fiyat - birimMaliyet);
             var kzY = birimMaliyet > 0 ? ((fiyat / birimMaliyet) - 1) * 100 : 0;
             var onceki = (1 + degisim / 100) > 0 ? fiyat / (1 + degisim / 100) : fiyat;
@@ -1745,6 +1746,7 @@
 
               var birimMal = fp.lot > 0 ? (fp.ham_maliyet_tl / fp.lot) : 0;
               var toplam = fp.lot * fiyat;
+              if (toplam < 200) return;
               var kz = fp.lot * (fiyat - birimMal);
               var kzY = birimMal > 0 ? ((fiyat - birimMal) / birimMal) * 100 : 0;
 
