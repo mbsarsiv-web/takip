@@ -145,7 +145,8 @@
     .genel-ok { display: inline-block; width: 14px; font-size: 10px; color: #21438b; }
     .genel-detay-row td { padding: 7px 12px !important; background-color: #f8fafd !important; text-align: left !important; }
     .genel-mini-grid { display: grid; gap: 4px 7px; }
-    .genel-mini-chip { display: grid; grid-template-columns: 1fr 42px 6px 64px; align-items: center; gap: 2px; padding: 3px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; border: 1px solid rgba(0,0,0,0.07); }
+    .genel-mini-chip { display: grid; grid-template-columns: minmax(0, 1fr) 50px 8px 74px; align-items: center; gap: 2px; padding: 3px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; border: 1px solid rgba(0,0,0,0.07); }
+    .genel-mini-chip span { min-width: 0; }
     .genel-chip-up { background: #e8f5e9; color: #1b5e20; }
     .genel-chip-down { background: #ffebee; color: #b71c1c; }
     .genel-chip-flat { background: #f3f4f6; color: #555; }
@@ -320,6 +321,9 @@
     }
     body.tv-mode .edit-input { min-height: 26px; font-size: 13px; }
     body.tv-mode .login-box { padding: 40px 50px; }
+    body.tv-mode #genel-tablo-table, body.tv-mode .ticker-wrap { width: 100% !important; min-width: 0 !important; }
+    body.tv-mode .genel-mini-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    body.tv-mode .genel-mini-chip { font-size: 10px; grid-template-columns: minmax(0, 1fr) 46px 6px 68px; }
   </style>
 </head>
 <body>
