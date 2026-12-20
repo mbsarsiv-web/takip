@@ -145,7 +145,7 @@
     .genel-ok { display: inline-block; width: 14px; font-size: 10px; color: #21438b; }
     .genel-detay-row td { padding: 8px 14px !important; background-color: #f8fafd !important; text-align: left !important; }
     .genel-mini-grid { display: grid; gap: 5px 8px; }
-    .genel-mini-chip { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 800; white-space: nowrap; overflow: hidden; border: 1px solid rgba(0,0,0,0.07); }
+    .genel-mini-chip { display: grid; grid-template-columns: 42px 44px 8px 1fr; align-items: center; gap: 2px; padding: 3px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; border: 1px solid rgba(0,0,0,0.07); }
     .genel-chip-up { background: #e8f5e9; color: #1b5e20; }
     .genel-chip-down { background: #ffebee; color: #b71c1c; }
     .genel-chip-flat { background: #f3f4f6; color: #555; }
@@ -1180,7 +1180,7 @@
               chip.className = "genel-mini-chip " + cls;
               var degTemiz = item.deg.replace(/%$/, '');
               var degGoster = (degTemiz.indexOf('%') > -1 ? degTemiz : '%' + degTemiz);
-              chip.innerHTML = '<span style="color:#1e3c72;">' + item.kod + '</span><span>' + degGoster + ' | ' + item.gun + '</span>';
+              chip.innerHTML = '<span style="color:#1e3c72;text-align:left;">' + item.kod + '</span><span style="text-align:right;">' + degGoster + '</span><span style="text-align:center;opacity:0.45;">|</span><span style="text-align:right;">' + item.gun + '</span>';
               grid.appendChild(chip);
             });
 
