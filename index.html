@@ -145,7 +145,7 @@
     .genel-ok { display: inline-block; width: 14px; font-size: 10px; color: #21438b; }
     .genel-detay-row td { padding: 8px 14px !important; background-color: #f8fafd !important; text-align: left !important; }
     .genel-mini-grid { display: grid; gap: 5px 8px; }
-    .genel-mini-chip { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 800; white-space: nowrap; border: 1px solid rgba(0,0,0,0.07); }
+    .genel-mini-chip { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 800; white-space: nowrap; overflow: hidden; border: 1px solid rgba(0,0,0,0.07); }
     .genel-chip-up { background: #e8f5e9; color: #1b5e20; }
     .genel-chip-down { background: #ffebee; color: #b71c1c; }
     .genel-chip-flat { background: #f3f4f6; color: #555; }
@@ -1001,17 +1001,23 @@
 
     function genelDetayOgeleri(blok) {
       if (!blok || !Array.isArray(blok.satirlar)) return [];
-      var degIdx = 4;
+      var degIdx = 4, gunIdx = 5;
       if (Array.isArray(blok.basliklar)) {
         blok.basliklar.forEach(function (b, bi) {
-          if (turkceKarakterTemizle(b).indexOf('DEGISIM') > -1) degIdx = bi;
+          var tb = turkceKarakterTemizle(b);
+          if (tb.indexOf('DEGISIM') > -1) degIdx = bi;
+          else if (tb.indexOf('GUNLUK') > -1) gunIdx = bi;
         });
       }
       var list = [];
       blok.satirlar.forEach(function (r) {
         var kod = (r && r[0]) ? r[0].toString().trim() : '';
         if (!kod) return;
-        list.push({ kod: kod, deg: (r[degIdx] || '0,00%').toString().trim() });
+        list.push({
+          kod: kod,
+          deg: (r[degIdx] || '0,00%').toString().trim(),
+          gun: (r[gunIdx] || '0,00TL').toString().trim()
+        });
       });
       return list;
     }
@@ -1174,7 +1180,7 @@
               chip.className = "genel-mini-chip " + cls;
               var degTemiz = item.deg.replace(/%$/, '');
               var degGoster = (degTemiz.indexOf('%') > -1 ? degTemiz : '%' + degTemiz);
-              chip.innerHTML = '<span style="color:#1e3c72;">' + item.kod + '</span><span>' + degGoster + '</span>';
+              chip.innerHTML = '<span style="color:#1e3c72;">' + item.kod + '</span><span>' + degGoster + ' | ' + item.gun + '</span>';
               grid.appendChild(chip);
             });
 
