@@ -104,7 +104,7 @@
     #maliyet-fon-tab .fon-detay-satir td { background-color: #f8fbf9; text-align: left; padding: 6px 12px; font-size: 12px; color: #1b4332; font-weight: 700; white-space: normal; border-top: none; }
 
     #genel-tablo-table { 
-        width: 85% !important; 
+        width: 92% !important; 
         min-width: 750px;
         margin: 18px auto 14px auto; 
         border-collapse: separate; 
@@ -145,12 +145,12 @@
     .genel-ok { display: inline-block; width: 14px; font-size: 10px; color: #21438b; }
     .genel-detay-row td { padding: 7px 12px !important; background-color: #f8fafd !important; text-align: left !important; }
     .genel-mini-grid { display: grid; gap: 4px 7px; }
-    .genel-mini-chip { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; border: 1px solid rgba(0,0,0,0.07); }
+    .genel-mini-chip { display: flex; justify-content: space-between; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 5px; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; border: 1px solid rgba(0,0,0,0.07); }
     .genel-chip-kod { color: #1e3c72; text-align: left; flex-shrink: 0; }
     .genel-chip-sag { display: inline-flex; align-items: center; flex-shrink: 0; }
-    .genel-chip-yuzde { display: inline-block; width: 46px; text-align: right; }
-    .genel-chip-ayrac { display: inline-block; width: 10px; text-align: center; opacity: 0.45; }
-    .genel-chip-tl { display: inline-block; width: 70px; text-align: right; }
+    .genel-chip-yuzde { display: inline-block; width: 42px; text-align: right; }
+    .genel-chip-ayrac { display: inline-block; width: 8px; text-align: center; opacity: 0.45; }
+    .genel-chip-tl { display: inline-block; width: 64px; text-align: right; }
     .genel-chip-up { background: #e8f5e9; color: #1b5e20; }
     .genel-chip-down { background: #ffebee; color: #b71c1c; }
     .genel-chip-flat { background: #f3f4f6; color: #555; }
@@ -1181,8 +1181,7 @@
 
             var grid = document.createElement('div');
             grid.className = "genel-mini-grid";
-            var sutunSayisi = (detayOgeler.length > 16) ? 5 : 4;
-            grid.style.gridTemplateColumns = "repeat(" + sutunSayisi + ", minmax(0, 1fr))";
+            grid.style.gridTemplateColumns = "repeat(4, minmax(0, 1fr))";
 
             detayOgeler.forEach(function (item) {
               var chip = document.createElement('div');
