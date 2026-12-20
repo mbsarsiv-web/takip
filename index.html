@@ -1562,11 +1562,15 @@
               var eksikMi = !uzunAd;
               if (eksikMi) eksikFonKodlari.push(kod);
               window.fonDetayHarita[kod] = { uzunAd: uzunAd, eksik: eksikMi };
-              fonSatirList.push({ kod: kod, fiyat: fiyat, lot: fp.lot, maliyet: birimMal, degisim: degisim, gunluk: gunlukKz, kz: kz, kzY: kzY, toplam: toplam });
+              var adNorm = turkceKarakterTemizle(uzunAd);
+              var grup = 2;
+              if (adNorm.indexOf('ALTIN') > -1 || adNorm.indexOf('KIYMETLI MADEN') > -1 || ['KZL', 'GGK', 'TUA'].indexOf(kod) > -1) grup = 1;
+              else if (adNorm.indexOf('PARA PIYASASI') > -1 || adNorm.indexOf('LIKIT') > -1 || adNorm.indexOf('KISA VADELI') > -1 || ['AIS', 'GPN', 'PPJ', 'PLR', 'PNU'].indexOf(kod) > -1) grup = 3;
+              fonSatirList.push({ kod: kod, grup: grup, fiyat: fiyat, lot: fp.lot, maliyet: birimMal, degisim: degisim, gunluk: gunlukKz, kz: kz, kzY: kzY, toplam: toplam });
             });
 
             if (fonSatirList.length > 0) {
-              data.maliyetFon.satirlar = fonSatirList.map(function (s) {
+              function fonSatirYap(s) {
                 var dagilim = fTopToplam > 0 ? (s.toplam / fTopToplam) * 100 : 0;
                 var row = [
                   s.kod,
@@ -1581,7 +1585,20 @@
                 ];
                 if (fonSutunSayisi >= 10) row.push(alsatSayiYaz(dagilim, 2) + '%');
                 return row;
+              }
+              var bosFonSatir = new Array(fonSutunSayisi >= 10 ? 10 : 9).fill('');
+              var siraliFonSatirlar = [];
+              [1, 2, 3].forEach(function (gNo) {
+                var grupOgeleri = fonSatirList.filter(function (x) { return x.grup === gNo; });
+                if (grupOgeleri.length === 0) return;
+                grupOgeleri.sort(function (a, b) {
+                  if (Math.abs(b.toplam - a.toplam) > 0.01) return b.toplam - a.toplam;
+                  return a.kod.localeCompare(b.kod, 'tr');
+                });
+                if (siraliFonSatirlar.length > 0) siraliFonSatirlar.push(bosFonSatir.slice());
+                grupOgeleri.forEach(function (x) { siraliFonSatirlar.push(fonSatirYap(x)); });
               });
+              data.maliyetFon.satirlar = siraliFonSatirlar;
 
               var fUsd = usdKur > 0 ? (fTopToplam / usdKur) : 0;
               var fGr = grKur > 0 ? (fTopToplam / grKur) : 0;
