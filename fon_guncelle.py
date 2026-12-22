@@ -1,7 +1,7 @@
 """
 BIST Takip - Fon Fiyat & Sözlük Güncelleyici (Sadece ING)
 1. alsat/veriler.json içindeki aktif FON kodlarını okur.
-2. Sözlükte olmayan yeni fon kodunun tam adını otomatik olarak:
+2. Sözlükte olmayan veya eksik kalan fon kodunun tam adını otomatik olarak:
    - ING detaylı fon listesinden (fon-fiyatlari-detayli),
    - fvt.com.tr/fonlar/<KOD> sayfasından,
    - fintables.com/fonlar/<KOD> sayfasından
@@ -9,6 +9,8 @@ BIST Takip - Fon Fiyat & Sözlük Güncelleyici (Sadece ING)
 3. Yalnızca ing.com.tr/tr/bilgi-destek/yatirim/fon-fiyatlari sayfasından
    hata korumalı ve tekrar denemeli olarak bugünkü ve önceki iş günü
    fiyatlarını çeker, arşivler ve fon_veriler.json üretir.
+4. ING verisi alınamazsa veya JSON dosyaları bozuksa sessizce üzerine
+   yazmak yerine hata verip durur.
 """
 
 from __future__ import annotations
@@ -95,12 +97,9 @@ def tr_sayi_oku(val) -> float:
 
 
 def load_json(path: Path, default):
-    if path.exists():
-        try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            pass
-    return default
+    if not path.exists():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def save_json(path: Path, data) -> None:
@@ -378,8 +377,6 @@ def ing_aday_sec(liste: list[dict], norm: str, hedef: float = 0.0) -> dict | Non
             if len(x["norm"]) >= 15 and (x["norm"].startswith(norm) or norm.startswith(x["norm"]))
         ]
     if not adaylar:
-        adaylar = [x for x in liste if norm[:18] and norm[:18] in x["norm"]]
-    if not adaylar:
         return None
     if len(adaylar) == 1 or hedef <= 0:
         return adaylar[0]
@@ -431,19 +428,24 @@ def main() -> None:
     aktif_kodlar, son_fiyatlar = alsat_fonlari_oku(list(sozluk.keys()))
     print(f"Aktif fon kodlari ({len(aktif_kodlar)}): {', '.join(aktif_kodlar)}")
 
-    eksik_sozluk_kodlari = [k for k in aktif_kodlar if not sozluk.get(k)]
+    # Eksik veya eksik yazilmis ("FON" gecmeyen, ornegin DDH) fon adlarini otomatik tamamla
+    tamamlanacak_kodlar = [
+        k for k in sorted(set(aktif_kodlar) | set(sozluk.keys()))
+        if not sozluk.get(k) or "FON" not in tr_temizle(sozluk.get(k, ""))
+    ]
     ing_detayli_harita: dict[str, str] = {}
-    if eksik_sozluk_kodlari:
+    if tamamlanacak_kodlar:
         ing_detayli_harita = ing_detayli_sozluk_cek()
 
-    for kod in eksik_sozluk_kodlari:
-        bulunan = ing_detayli_harita.get(kod) or fintables_uzun_ad_bul(kod)
-        if bulunan:
+    for kod in tamamlanacak_kodlar:
+        mevcut_ad = sozluk.get(kod, "")
+        bulunan = ing_detayli_harita.get(kod) or (fintables_uzun_ad_bul(kod) if kod in aktif_kodlar else None)
+        if bulunan and (not mevcut_ad or len(bulunan) > len(mevcut_ad)):
             sozluk[kod] = bulunan
             sozluk_degisti = True
             kaynak_ad = "ING detayli" if ing_detayli_harita.get(kod) else "FVT/Fintables"
-            print(f"Yeni fon bulundu ({kaynak_ad}): {kod} -> {bulunan}")
-        else:
+            print(f"Fon adi tamamlandi ({kaynak_ad}): {kod} -> {bulunan}")
+        elif not mevcut_ad and kod in aktif_kodlar:
             print(f"UYARI: {kod} icin uzun ad bulunamadi.")
 
     if sozluk_degisti or not SOZLUK_PATH.exists():
@@ -478,23 +480,42 @@ def main() -> None:
                     sayfa_tarihi = pt_post or simdi
 
     print(f"ING satir sayisi: {len(liste_bugun)} | Sayfa tarihi: {sayfa_tarihi.strftime('%Y-%m-%d')}")
+    if aktif_kodlar and not liste_bugun:
+        raise SystemExit("HATA: ING verisi alinamadi, is akisi durduruldu.")
+
+    sayfa_tarihi_str = sayfa_tarihi.strftime("%Y-%m-%d")
+
+    # 1. gecis: Adaylari bul ve ING'nin yeni gun fiyatlarini gercekten yayinlayip yayinlamadigini kontrol et
+    aday_harita: dict[str, dict | None] = {}
+    yeni_gun_yayinlandi = False
+    for kod in aktif_kodlar:
+        uzun_ad = sozluk.get(kod)
+        if not uzun_ad:
+            continue
+        hist = arsiv.get(kod, [])
+        sev0 = ing_seviyeler(hist)
+        son_sev = sev0[-1] if sev0 else None
+        hedef = son_fiyatlar.get(kod, 0.0) or (son_sev["fiyat"] if son_sev else 0.0)
+        aday = ing_aday_sec(liste_bugun, ing_ad_norm(uzun_ad), hedef)
+        aday_harita[kod] = aday
+        if aday and (not son_sev or abs(son_sev["fiyat"] - aday["fiyat"]) > 1e-7):
+            yeni_gun_yayinlandi = True
 
     sonuclar: dict[str, dict] = {}
+    sabit_kodlar: set[str] = set()
     onceki_gerekli: list[str] = []
     sayac = int(simdi.timestamp())
-    sayfa_tarihi_str = sayfa_tarihi.strftime("%Y-%m-%d")
 
     for kod in aktif_kodlar:
         uzun_ad = sozluk.get(kod)
         if not uzun_ad:
             continue
-        norm = ing_ad_norm(uzun_ad)
         hist = arsiv.get(kod, [])
         sev0 = ing_seviyeler(hist)
         son_sev = sev0[-1] if sev0 else None
-        hedef = son_fiyatlar.get(kod, 0.0) or (son_sev["fiyat"] if son_sev else 0.0)
+        son_kayit_tarihi = max((x.get("tarih", "") for x in hist), default="")
+        aday = aday_harita.get(kod)
 
-        aday = ing_aday_sec(liste_bugun, norm, hedef) if liste_bugun else None
         if aday:
             fiyat = aday["fiyat"]
             ing_adi = aday["ad"]
@@ -503,13 +524,19 @@ def main() -> None:
                 fiyat_tarihi = sayfa_tarihi_str
                 sayac += 1
                 arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac)
+            elif yeni_gun_yayinlandi and son_kayit_tarihi < sayfa_tarihi_str:
+                # Diger fonlar guncellenmis ama bu fon gercekten sabit kalmis: yeni tarih + %0 degisim
+                fiyat_tarihi = sayfa_tarihi_str
+                sayac += 1
+                arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac)
+                sabit_kodlar.add(kod)
             else:
-                fiyat_tarihi = son_sev.get("tarih") or sayfa_tarihi_str
+                fiyat_tarihi = son_kayit_tarihi or (son_sev.get("tarih") if son_sev else sayfa_tarihi_str)
         elif son_sev:
             fiyat = son_sev["fiyat"]
             ing_adi = uzun_ad
             kaynak = "ARSIV"
-            fiyat_tarihi = son_sev.get("tarih") or sayfa_tarihi_str
+            fiyat_tarihi = son_kayit_tarihi or son_sev.get("tarih") or sayfa_tarihi_str
         else:
             continue
 
@@ -524,7 +551,7 @@ def main() -> None:
             "kaynak": kaynak,
         }
 
-        if aday and len(ing_seviyeler(arsiv.get(kod, []))) < 2:
+        if aday and kod not in sabit_kodlar and len(ing_seviyeler(arsiv.get(kod, []))) < 2:
             onceki_gerekli.append(kod)
 
     # Arsive henuz 2. seviye girilmemis fonlar icin ING'den onceki is gunlerini sorgula
@@ -558,6 +585,10 @@ def main() -> None:
             kalan = yeni_kalan
 
     for kod, bilgi in sonuclar.items():
+        if kod in sabit_kodlar:
+            bilgi["onceki_fiyat"] = bilgi["fiyat"]
+            bilgi["degisim_yuzde"] = 0.0
+            continue
         sev = ing_seviyeler(arsiv.get(kod, []))
         if len(sev) >= 2:
             onceki = sev[-2]["fiyat"]
@@ -569,16 +600,24 @@ def main() -> None:
         (b.get("fiyat_tarihi", "") for b in sonuclar.values() if b.get("fiyat_tarihi")),
         default=sayfa_tarihi_str,
     )
+    en_eski_tarih = min(
+        (b.get("fiyat_tarihi", "") for b in sonuclar.values() if b.get("fiyat_tarihi")),
+        default=sayfa_tarihi_str,
+    )
 
     save_json(ARSIV_PATH, arsiv)
     cikti = {
         "son_guncelleme": simdi.strftime("%d.%m.%Y %H:%M"),
         "sayfa_tarihi": en_yeni_tarih,
+        "en_eski_tarih": en_eski_tarih,
         "guncelleme_tarihi": bugun_str,
         "fonlar": sonuclar,
     }
     save_json(CIKTI_PATH, cikti)
-    print(f"Tamamlandi: {len(sonuclar)} fon fon_veriler.json dosyasina yazildi (en yeni tarih: {en_yeni_tarih}).")
+    print(
+        f"Tamamlandi: {len(sonuclar)} fon fon_veriler.json dosyasina yazildi "
+        f"(en yeni: {en_yeni_tarih}, en eski: {en_eski_tarih})."
+    )
 
 
 if __name__ == "__main__":
