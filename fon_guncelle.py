@@ -9,7 +9,9 @@ BIST Takip - Fon Fiyat & Sözlük Güncelleyici (Sadece ING)
 3. Yalnızca ing.com.tr/tr/bilgi-destek/yatirim/fon-fiyatlari sayfasından
    hata korumalı ve tekrar denemeli olarak bugünkü ve önceki iş günü
    fiyatlarını çeker, arşivler ve fon_veriler.json üretir.
-4. ING verisi alınamazsa veya JSON dosyaları bozuksa sessizce üzerine
+4. Önceki fiyatı "farklı fiyata" göre değil, bir önceki tarihe göre alır;
+   böylece fiyatı sabit kalan fonlarda %0,00 değişim kalıcı olur.
+5. ING verisi alınamazsa veya JSON dosyaları bozuksa sessizce üzerine
    yazmak yerine hata verip durur.
 """
 
@@ -408,6 +410,13 @@ def arsive_kaydet(hist: list[dict], tarih: str, fiyat: float, idx: int) -> list[
     return hist[-60:]
 
 
+def onceki_fiyat_bul(hist: list[dict], tarih: str) -> float:
+    eski = [x for x in hist if x.get("tarih", "") < tarih]
+    if not eski:
+        return 0.0
+    return max(eski, key=lambda x: (x.get("tarih", ""), x.get("idx", 0)))["fiyat"]
+
+
 def main() -> None:
     simdi = datetime.now(TZ)
     bugun_str = simdi.strftime("%Y-%m-%d")
@@ -502,7 +511,6 @@ def main() -> None:
             yeni_gun_yayinlandi = True
 
     sonuclar: dict[str, dict] = {}
-    sabit_kodlar: set[str] = set()
     onceki_gerekli: list[str] = []
     sayac = int(simdi.timestamp())
 
@@ -525,11 +533,10 @@ def main() -> None:
                 sayac += 1
                 arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac)
             elif yeni_gun_yayinlandi and son_kayit_tarihi < sayfa_tarihi_str:
-                # Diger fonlar guncellenmis ama bu fon gercekten sabit kalmis: yeni tarih + %0 degisim
+                # Diger fonlar guncellenmis ama bu fon gercekten sabit kalmis: yeni tarihle kaydet (%0 degisim)
                 fiyat_tarihi = sayfa_tarihi_str
                 sayac += 1
                 arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac)
-                sabit_kodlar.add(kod)
             else:
                 fiyat_tarihi = son_kayit_tarihi or (son_sev.get("tarih") if son_sev else sayfa_tarihi_str)
         elif son_sev:
@@ -551,10 +558,10 @@ def main() -> None:
             "kaynak": kaynak,
         }
 
-        if aday and kod not in sabit_kodlar and len(ing_seviyeler(arsiv.get(kod, []))) < 2:
+        if aday and onceki_fiyat_bul(arsiv.get(kod, []), fiyat_tarihi) <= 0:
             onceki_gerekli.append(kod)
 
-    # Arsive henuz 2. seviye girilmemis fonlar icin ING'den onceki is gunlerini sorgula
+    # Arsivde bu tarihten onceki gun kaydi olmayan fonlar icin ING'den onceki is gunlerini sorgula
     if onceki_gerekli and liste_bugun:
         kalan = list(onceki_gerekli)
         d = sayfa_tarihi
@@ -585,16 +592,10 @@ def main() -> None:
             kalan = yeni_kalan
 
     for kod, bilgi in sonuclar.items():
-        if kod in sabit_kodlar:
-            bilgi["onceki_fiyat"] = bilgi["fiyat"]
-            bilgi["degisim_yuzde"] = 0.0
-            continue
-        sev = ing_seviyeler(arsiv.get(kod, []))
-        if len(sev) >= 2:
-            onceki = sev[-2]["fiyat"]
+        onceki = onceki_fiyat_bul(arsiv.get(kod, []), bilgi["fiyat_tarihi"])
+        if onceki > 0:
             bilgi["onceki_fiyat"] = onceki
-            if onceki > 0:
-                bilgi["degisim_yuzde"] = ((bilgi["fiyat"] / onceki) - 1.0) * 100.0
+            bilgi["degisim_yuzde"] = ((bilgi["fiyat"] / onceki) - 1.0) * 100.0
 
     en_yeni_tarih = max(
         (b.get("fiyat_tarihi", "") for b in sonuclar.values() if b.get("fiyat_tarihi")),
