@@ -1,9 +1,12 @@
 """
 BIST Takip - Fon Fiyat & Sözlük Güncelleyici
-1. alsat/veriler.json içindeki FON kodlarını okur.
-2. Sözlükte olmayan fon kodunun tam adını fintables.com/fonlar/<KOD> üzerinden bulur.
-3. ing.com.tr/tr/bilgi-destek/yatirim/fon-fiyatlari sayfasından yalnızca uzun adla
-   bugünkü ve önceki iş günü fiyatlarını çeker, arşivler ve fon_veriler.json üretir.
+1. alsat/veriler.json içindeki aktif FON kodlarını okur.
+2. Birincil kaynak olarak TEFAS resmi JSON API'sini (pytefas) kullanarak
+   son 14 günün resmi fiyatlarını, önceki iş günü fiyatlarını ve fon adlarını çeker.
+3. TEFAS'ta bulunamayan veya geçici erişim hatası yaşanan fonlar için
+   yedek kaynak olarak ing.com.tr fon fiyatları sayfasını (hata korumalı) kullanır.
+4. Hiçbir canlı kaynaktan veri alınamazsa fon_arsiv.json arşivine düşer,
+   sözlüğü günceller ve fon_veriler.json dosyasını üretir.
 """
 
 from __future__ import annotations
@@ -87,6 +90,21 @@ def tr_sayi_oku(val) -> float:
         return 0.0
 
 
+def tarih_str_yap(val) -> str:
+    if val is None:
+        return ""
+    if hasattr(val, "strftime"):
+        return val.strftime("%Y-%m-%d")
+    s = str(val).strip()
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", s)
+    if m:
+        return m.group(1)
+    m2 = re.match(r"^(\d{1,2})[./-](\d{1,2})[./-](\d{4})", s)
+    if m2:
+        return f"{m2.group(3)}-{int(m2.group(2)):02d}-{int(m2.group(1)):02d}"
+    return ""
+
+
 def load_json(path: Path, default):
     if path.exists():
         try:
@@ -121,7 +139,6 @@ def fvt_uzun_ad_bul(kod: str) -> str | None:
             temiz = re.sub(r"<!--.*?-->", "", m_h1.group(1), flags=re.DOTALL)
             temiz = html_lib.unescape(re.sub(r"<[^>]*>", " ", temiz))
             temiz = re.sub(r"\s+", " ", temiz).strip()
-            # Beklenen bicim: "KOD UZUN AD yatırım fonu güncel fiyat..."
             m_ad = re.match(rf"^{re.escape(kod)}\s+(.+?)\s+yatırım\s+fonu\b", temiz, re.IGNORECASE)
             if m_ad:
                 return m_ad.group(1).strip()
@@ -157,12 +174,15 @@ def fintables_uzun_ad_bul(kod: str) -> str | None:
     return None
 
 
-def alsat_fonlari_oku() -> tuple[list[str], dict[str, float]]:
-    raw = fetch_url(f"{ALSAT_VERILER_URL}?t={int(datetime.now().timestamp())}", timeout=30)
-    data = json.loads(raw)
-    islemler = data if isinstance(data, list) else data.get("islemler", [])
+def alsat_fonlari_oku(yedek_kodlar: list[str]) -> tuple[list[str], dict[str, float]]:
+    try:
+        raw = fetch_url(f"{ALSAT_VERILER_URL}?t={int(datetime.now().timestamp())}", timeout=30)
+        data = json.loads(raw)
+        islemler = data if isinstance(data, list) else data.get("islemler", [])
+    except Exception as exc:
+        print(f"alsat/veriler.json okuma hatasi, sozluk kodlari kullanilacak: {exc}")
+        return sorted(yedek_kodlar), {}
 
-    # Kronolojik sirada fonlarin net lot ve son islem fiyatini hesapla
     def rank(r):
         tip = r.get("islem_tipi") or ""
         if "SATIŞ" in tip:
@@ -196,8 +216,96 @@ def alsat_fonlari_oku() -> tuple[list[str], dict[str, float]]:
             net_lot[kod] = net_lot.get(kod, 0.0) + lot
 
     aktif_kodlar = sorted(k for k, l in net_lot.items() if l >= 0.5)
-    # Elde kalan olmasa bile son islemlerde gorulen kodlari sozlukte hazir tutmak icin tum_kodlar dondurulur
-    return aktif_kodlar or sorted(tum_kodlar), son_fiyat
+    return aktif_kodlar or sorted(tum_kodlar) or sorted(yedek_kodlar), son_fiyat
+
+
+def tefas_verisi_cek(aktif_kodlar: list[str], simdi: datetime) -> dict[str, dict]:
+    sonuc: dict[str, dict] = {}
+    if not aktif_kodlar:
+        return sonuc
+
+    try:
+        from pytefas import Crawler  # type: ignore
+    except Exception as exc:
+        print(f"pytefas yuklu degil, yedek ING kaynagi kullanilacak: {exc}")
+        return sonuc
+
+    hedef_set = set(aktif_kodlar)
+    baslangic = (simdi - timedelta(days=14)).strftime("%Y-%m-%d")
+    bitis = simdi.strftime("%Y-%m-%d")
+
+    gecmis: dict[str, dict[str, float]] = {}
+    adlar: dict[str, str] = {}
+
+    try:
+        crawler = Crawler(timeout=45, max_retry=3)
+    except Exception as exc:
+        print(f"pytefas baslatma hatasi: {exc}")
+        return sonuc
+
+    def tur_tara(tur: str, aranan: set[str]) -> None:
+        if not aranan:
+            return
+        try:
+            df = crawler.fetch(baslangic, bitis, kind=tur, columns="info")
+        except Exception as exc:
+            print(f"TEFAS API sorgu hatasi ({tur}): {exc}")
+            return
+        if df is None or getattr(df, "empty", True):
+            return
+        try:
+            kayitlar = df.to_dict("records")
+        except Exception as exc:
+            print(f"TEFAS veri donusum hatasi ({tur}): {exc}")
+            return
+        for row in kayitlar:
+            kod = str(row.get("fund_code") or "").strip().upper()
+            if kod not in aranan:
+                continue
+            try:
+                fiyat = float(row.get("price"))
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(fiyat) or fiyat <= 0:
+                continue
+            tarih = tarih_str_yap(row.get("date"))
+            if not tarih:
+                continue
+            gecmis.setdefault(kod, {})[tarih] = fiyat
+            ad = str(row.get("fund_name") or "").strip()
+            if ad and ad.lower() != "nan":
+                adlar[kod] = ad
+
+    tur_tara("YAT", hedef_set)
+    eksikler = hedef_set - set(gecmis.keys())
+    if eksikler:
+        tur_tara("BYF", eksikler)
+    eksikler = hedef_set - set(gecmis.keys())
+    if eksikler:
+        tur_tara("EMK", eksikler)
+
+    for kod, tarih_harita in gecmis.items():
+        sirali_tarihler = sorted(tarih_harita.keys())
+        if not sirali_tarihler:
+            continue
+        son_tarih = sirali_tarihler[-1]
+        son_fiyat = tarih_harita[son_tarih]
+        onceki_fiyat = 0.0
+        onceki_tarih = ""
+        if len(sirali_tarihler) >= 2:
+            onceki_tarih = sirali_tarihler[-2]
+            onceki_fiyat = tarih_harita[onceki_tarih]
+        sonuc[kod] = {
+            "fiyat": son_fiyat,
+            "fiyat_tarihi": son_tarih,
+            "onceki_fiyat": onceki_fiyat,
+            "onceki_tarih": onceki_tarih,
+            "ad": adlar.get(kod, ""),
+            "gecmis": [{"tarih": t, "fiyat": tarih_harita[t]} for t in sirali_tarihler],
+        }
+
+    print(f"TEFAS API sonucu: {len(sonuc)}/{len(aktif_kodlar)} fon alindi.")
+    return sonuc
 
 
 def ing_tablo_ayikla(page_html: str) -> list[dict]:
@@ -259,41 +367,45 @@ def ing_form_alanlari(page_html: str) -> dict:
 
 
 def ing_sayfa_getir(opener: urllib.request.OpenerDirector, tarih: datetime | None = None) -> str | None:
-    req1 = urllib.request.Request(
-        ING_FON_URL,
-        headers={"User-Agent": UA, "Accept-Language": "tr-TR,tr;q=0.9"},
-    )
-    with opener.open(req1, timeout=30) as r1:
-        if r1.status != 200:
+    try:
+        req1 = urllib.request.Request(
+            ING_FON_URL,
+            headers={"User-Agent": UA, "Accept-Language": "tr-TR,tr;q=0.9"},
+        )
+        with opener.open(req1, timeout=30) as r1:
+            if r1.status != 200:
+                return None
+            html1 = r1.read().decode("utf-8", errors="replace")
+
+        if tarih is None:
+            return html1
+
+        form = ing_form_alanlari(html1)
+        if not form["tarih_alani"]:
             return None
-        html1 = r1.read().decode("utf-8", errors="replace")
+        payload = dict(form["alanlar"])
+        payload[form["tarih_alani"]] = tarih.strftime(form["bicim"])
+        payload["__EVENTTARGET"] = form["buton_adi"]
+        payload["__EVENTARGUMENT"] = ""
 
-    if tarih is None:
-        return html1
-
-    form = ing_form_alanlari(html1)
-    if not form["tarih_alani"]:
+        encoded = urllib.parse.urlencode(payload).encode("utf-8")
+        req2 = urllib.request.Request(
+            ING_FON_URL,
+            data=encoded,
+            headers={
+                "User-Agent": UA,
+                "Accept-Language": "tr-TR,tr;q=0.9",
+                "Referer": ING_FON_URL,
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+        )
+        with opener.open(req2, timeout=30) as r2:
+            if r2.status != 200:
+                return None
+            return r2.read().decode("utf-8", errors="replace")
+    except Exception as exc:
+        print(f"ING sayfa erisim hatasi ({tarih.strftime('%Y-%m-%d') if tarih else 'bugun'}): {exc}")
         return None
-    payload = dict(form["alanlar"])
-    payload[form["tarih_alani"]] = tarih.strftime(form["bicim"])
-    payload["__EVENTTARGET"] = form["buton_adi"]
-    payload["__EVENTARGUMENT"] = ""
-
-    encoded = urllib.parse.urlencode(payload).encode("utf-8")
-    req2 = urllib.request.Request(
-        ING_FON_URL,
-        data=encoded,
-        headers={
-            "User-Agent": UA,
-            "Accept-Language": "tr-TR,tr;q=0.9",
-            "Referer": ING_FON_URL,
-            "Content-Type": "application/x-www-form-urlencoded",
-        },
-    )
-    with opener.open(req2, timeout=30) as r2:
-        if r2.status != 200:
-            return None
-        return r2.read().decode("utf-8", errors="replace")
 
 
 def ing_aday_sec(liste: list[dict], norm: str, hedef: float = 0.0) -> dict | None:
@@ -307,7 +419,6 @@ def ing_aday_sec(liste: list[dict], norm: str, hedef: float = 0.0) -> dict | Non
             if len(x["norm"]) >= 15 and (x["norm"].startswith(norm) or norm.startswith(x["norm"]))
         ]
     if not adaylar:
-        # Kismi kelime eslestirmesi (ornegin kurucu adi kucuk yazim farki varsa)
         adaylar = [x for x in liste if norm[:18] and norm[:18] in x["norm"]]
     if not adaylar:
         return None
@@ -325,6 +436,22 @@ def ing_seviyeler(hist: list[dict]) -> list[dict]:
     return sev
 
 
+def arsive_kaydet(hist: list[dict], tarih: str, fiyat: float, idx: int) -> list[dict]:
+    if not tarih or fiyat <= 0:
+        return hist
+    guncellendi = False
+    for item in hist:
+        if item.get("tarih") == tarih:
+            item["fiyat"] = fiyat
+            item["idx"] = idx
+            guncellendi = True
+            break
+    if not guncellendi:
+        hist.append({"tarih": tarih, "fiyat": fiyat, "idx": idx})
+    hist.sort(key=lambda x: (x.get("tarih", ""), x.get("idx", 0)))
+    return hist[-60:]
+
+
 def main() -> None:
     simdi = datetime.now(TZ)
     bugun_str = simdi.strftime("%Y-%m-%d")
@@ -334,69 +461,127 @@ def main() -> None:
 
     sozluk_degisti = False
     for vk, vad in VARSAYILAN_SOZLUK.items():
-        if not sozluk.get(vk) or (vk == "GGK" and sozluk.get(vk) == "INVE0 PORTFÖY ALTIN FONU") or (vk == "HRZ" and sozluk.get(vk) == "AKTİF PORTFÖY DİST HALKA"):
+        if (
+            not sozluk.get(vk)
+            or (vk == "GGK" and sozluk.get(vk) == "INVE0 PORTFÖY ALTIN FONU")
+            or (vk == "HRZ" and sozluk.get(vk) == "AKTİF PORTFÖY DİST HALKA")
+        ):
             sozluk[vk] = vad
             sozluk_degisti = True
 
-    aktif_kodlar, son_fiyatlar = alsat_fonlari_oku()
+    aktif_kodlar, son_fiyatlar = alsat_fonlari_oku(list(sozluk.keys()))
     print(f"Aktif fon kodlari ({len(aktif_kodlar)}): {', '.join(aktif_kodlar)}")
+
+    # 1. Birincil kaynak: TEFAS resmi API
+    tefas_harita = tefas_verisi_cek(aktif_kodlar, simdi)
 
     for kod in aktif_kodlar:
         if not sozluk.get(kod):
-            bulunan = fintables_uzun_ad_bul(kod)
-            if bulunan:
-                sozluk[kod] = bulunan
+            tefas_ad = (tefas_harita.get(kod) or {}).get("ad") or ""
+            if tefas_ad:
+                sozluk[kod] = tefas_ad
                 sozluk_degisti = True
-                print(f"Yeni fon bulundu: {kod} -> {bulunan}")
+                print(f"Yeni fon TEFAS'tan bulundu: {kod} -> {tefas_ad}")
             else:
-                print(f"UYARI: {kod} icin uzun ad bulunamadi.")
+                bulunan = fintables_uzun_ad_bul(kod)
+                if bulunan:
+                    sozluk[kod] = bulunan
+                    sozluk_degisti = True
+                    print(f"Yeni fon web'den bulundu: {kod} -> {bulunan}")
+                else:
+                    print(f"UYARI: {kod} icin uzun ad bulunamadi.")
 
     if sozluk_degisti or not SOZLUK_PATH.exists():
         save_json(SOZLUK_PATH, dict(sorted(sozluk.items())))
 
+    # 2. Yedek kaynak: Yalnizca TEFAS'ta bulunmayan fonlar varsa ING'yi sorgula
+    ing_gerekli_kodlar = [k for k in aktif_kodlar if k not in tefas_harita]
+    liste_ing: list[dict] = []
+    ing_sayfa_tarihi = simdi
     cj = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
 
-    liste_bugun: list[dict] = []
-    sayfa_tarihi = simdi
-    html_bugun = ing_sayfa_getir(opener, None)
-    if html_bugun:
-        liste_bugun = ing_tablo_ayikla(html_bugun)
-        frm = ing_form_alanlari(html_bugun)
-        if frm["tarih_deger"]:
-            m_t = re.match(r"^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$", frm["tarih_deger"])
-            if m_t:
-                sayfa_tarihi = datetime(int(m_t.group(3)), int(m_t.group(2)), int(m_t.group(1)), 12, 0, tzinfo=TZ)
-
-    print(f"ING satir sayisi: {len(liste_bugun)} | Sayfa tarihi: {sayfa_tarihi.strftime('%Y-%m-%d')}")
+    if ing_gerekli_kodlar:
+        print(f"ING yedegi sorgulaniyor ({len(ing_gerekli_kodlar)} fon): {', '.join(ing_gerekli_kodlar)}")
+        html_bugun = ing_sayfa_getir(opener, None)
+        if html_bugun:
+            liste_ing = ing_tablo_ayikla(html_bugun)
+            frm = ing_form_alanlari(html_bugun)
+            if frm["tarih_deger"]:
+                m_t = re.match(r"^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$", frm["tarih_deger"])
+                if m_t:
+                    ing_sayfa_tarihi = datetime(
+                        int(m_t.group(3)), int(m_t.group(2)), int(m_t.group(1)), 12, 0, tzinfo=TZ
+                    )
+        print(
+            f"ING satir sayisi: {len(liste_ing)} | ING sayfa tarihi: {ing_sayfa_tarihi.strftime('%Y-%m-%d')}"
+        )
 
     sonuclar: dict[str, dict] = {}
-    onceki_gerekli: list[str] = []
+    ing_onceki_gerekli: list[str] = []
     sayac = int(simdi.timestamp())
 
     for kod in aktif_kodlar:
-        uzun_ad = sozluk.get(kod)
+        uzun_ad = sozluk.get(kod) or (tefas_harita.get(kod) or {}).get("ad") or ""
+        hist = arsiv.get(kod, [])
+
+        # A) TEFAS verisi varsa birincil olarak kullan
+        if kod in tefas_harita:
+            tf = tefas_harita[kod]
+            fiyat = tf["fiyat"]
+            fiyat_tarihi = tf["fiyat_tarihi"]
+            onceki_fiyat = tf["onceki_fiyat"]
+            kaynak_adi = tf["ad"] or uzun_ad
+
+            for g_item in tf["gecmis"]:
+                sayac += 1
+                hist = arsive_kaydet(hist, g_item["tarih"], g_item["fiyat"], sayac)
+            arsiv[kod] = hist
+
+            if onceki_fiyat <= 0:
+                sev = ing_seviyeler(hist)
+                if len(sev) >= 2:
+                    onceki_fiyat = sev[-2]["fiyat"]
+
+            degisim_yuzde = ((fiyat / onceki_fiyat) - 1.0) * 100.0 if onceki_fiyat > 0 else 0.0
+
+            sonuclar[kod] = {
+                "kod": kod,
+                "uzun_ad": uzun_ad or kaynak_adi,
+                "ing_ad": kaynak_adi,
+                "fiyat": fiyat,
+                "onceki_fiyat": onceki_fiyat,
+                "degisim_yuzde": degisim_yuzde,
+                "fiyat_tarihi": fiyat_tarihi,
+                "kaynak": "TEFAS",
+            }
+            continue
+
+        # B) TEFAS'ta yoksa ING veya Arsive dus
         if not uzun_ad:
             continue
         norm = ing_ad_norm(uzun_ad)
-        hist = arsiv.get(kod, [])
         sev0 = ing_seviyeler(hist)
         son_sev = sev0[-1] if sev0 else None
         hedef = son_fiyatlar.get(kod, 0.0) or (son_sev["fiyat"] if son_sev else 0.0)
 
-        aday = ing_aday_sec(liste_bugun, norm, hedef) if liste_bugun else None
+        aday = ing_aday_sec(liste_ing, norm, hedef) if liste_ing else None
         if aday:
             fiyat = aday["fiyat"]
             ing_adi = aday["ad"]
             kaynak = "ING"
+            fiyat_tarihi = ing_sayfa_tarihi.strftime("%Y-%m-%d")
             if not son_sev or abs(son_sev["fiyat"] - fiyat) > 1e-7:
                 sayac += 1
-                hist.append({"tarih": sayfa_tarihi.strftime("%Y-%m-%d"), "fiyat": fiyat, "idx": sayac})
-                arsiv[kod] = hist[-60:]
+                hist = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac)
+                arsiv[kod] = hist
+            elif son_sev.get("tarih"):
+                fiyat_tarihi = son_sev["tarih"]
         elif son_sev:
             fiyat = son_sev["fiyat"]
             ing_adi = uzun_ad
             kaynak = "ARSIV"
+            fiyat_tarihi = son_sev.get("tarih") or bugun_str
         else:
             continue
 
@@ -407,16 +592,17 @@ def main() -> None:
             "fiyat": fiyat,
             "onceki_fiyat": 0.0,
             "degisim_yuzde": 0.0,
+            "fiyat_tarihi": fiyat_tarihi,
             "kaynak": kaynak,
         }
 
         if aday and len(ing_seviyeler(arsiv.get(kod, []))) < 2:
-            onceki_gerekli.append(kod)
+            ing_onceki_gerekli.append(kod)
 
-    # Arsive henuz 2. seviye girilmemis fonlar icin ING'den onceki is gunlerini sorgula
-    if onceki_gerekli and liste_bugun:
-        kalan = list(onceki_gerekli)
-        d = sayfa_tarihi
+    # ING'den gelen ve arsivde 2. seviyesi olmayan fonlar icin onceki is gunlerini sorgula
+    if ing_onceki_gerekli and liste_ing:
+        kalan = list(ing_onceki_gerekli)
+        d = ing_sayfa_tarihi
         deneme = 0
         guvenlik = 0
         while kalan and deneme < 5 and guvenlik < 14:
@@ -436,14 +622,15 @@ def main() -> None:
                 aday_o = ing_aday_sec(liste_onceki, ing_ad_norm(sozluk[kod]), sonuclar[kod]["fiyat"])
                 if aday_o and abs(aday_o["fiyat"] - sonuclar[kod]["fiyat"]) > 1e-7:
                     sayac += 1
-                    arsiv.setdefault(kod, []).append(
-                        {"tarih": d.strftime("%Y-%m-%d"), "fiyat": aday_o["fiyat"], "idx": sayac}
-                    )
+                    arsiv[kod] = arsive_kaydet(arsiv.get(kod, []), d.strftime("%Y-%m-%d"), aday_o["fiyat"], sayac)
                 else:
                     yeni_kalan.append(kod)
             kalan = yeni_kalan
 
+    # ING veya ARSIV kayitlari icin onceki fiyat ve yuzde degisimi tamamla
     for kod, bilgi in sonuclar.items():
+        if bilgi["kaynak"] == "TEFAS":
+            continue
         sev = ing_seviyeler(arsiv.get(kod, []))
         if len(sev) >= 2:
             onceki = sev[-2]["fiyat"]
@@ -451,15 +638,20 @@ def main() -> None:
             if onceki > 0:
                 bilgi["degisim_yuzde"] = ((bilgi["fiyat"] / onceki) - 1.0) * 100.0
 
+    en_yeni_tarih = max(
+        (b.get("fiyat_tarihi", "") for b in sonuclar.values() if b.get("fiyat_tarihi")),
+        default=bugun_str,
+    )
+
     save_json(ARSIV_PATH, arsiv)
     cikti = {
         "son_guncelleme": simdi.strftime("%d.%m.%Y %H:%M"),
-        "sayfa_tarihi": sayfa_tarihi.strftime("%Y-%m-%d"),
+        "sayfa_tarihi": en_yeni_tarih,
         "guncelleme_tarihi": bugun_str,
         "fonlar": sonuclar,
     }
     save_json(CIKTI_PATH, cikti)
-    print(f"Tamamlandi: {len(sonuclar)} fon fon_veriler.json dosyasina yazildi.")
+    print(f"Tamamlandi: {len(sonuclar)} fon fon_veriler.json dosyasina yazildi (en yeni tarih: {en_yeni_tarih}).")
 
 
 if __name__ == "__main__":
