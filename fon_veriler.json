@@ -1,5 +1,5 @@
 {
-  "son_guncelleme": "22.12.2026 14:42",
+  "son_guncelleme": "22.12.2026 14:44",
   "sayfa_tarihi": "2026-12-22",
   "guncelleme_tarihi": "2026-12-22",
   "fonlar": {
@@ -10,7 +10,8 @@
       "fiyat": 0.873848,
       "onceki_fiyat": 0.847549,
       "degisim_yuzde": 3.1029474402069823,
-      "kaynak": "ING"
+      "fiyat_tarihi": "2026-12-22",
+      "kaynak": "TEFAS"
     },
     "AIS": {
       "kod": "AIS",
@@ -19,7 +20,8 @@
       "fiyat": 0.121382,
       "onceki_fiyat": 0.121258,
       "degisim_yuzde": 0.10226129410018103,
-      "kaynak": "ING"
+      "fiyat_tarihi": "2026-12-22",
+      "kaynak": "TEFAS"
     },
     "GGK": {
       "kod": "GGK",
@@ -28,7 +30,8 @@
       "fiyat": 12.646598,
       "onceki_fiyat": 12.639976,
       "degisim_yuzde": 0.05238933997975259,
-      "kaynak": "ING"
+      "fiyat_tarihi": "2026-12-22",
+      "kaynak": "TEFAS"
     },
     "GPN": {
       "kod": "GPN",
@@ -37,7 +40,8 @@
       "fiyat": 1.571387,
       "onceki_fiyat": 1.569768,
       "degisim_yuzde": 0.10313625962563577,
-      "kaynak": "ING"
+      "fiyat_tarihi": "2026-12-22",
+      "kaynak": "TEFAS"
     },
     "HRZ": {
       "kod": "HRZ",
@@ -46,7 +50,8 @@
       "fiyat": 1.315099,
       "onceki_fiyat": 1.287811,
       "degisim_yuzde": 2.118944472441986,
-      "kaynak": "ING"
+      "fiyat_tarihi": "2026-12-22",
+      "kaynak": "TEFAS"
     },
     "IDH": {
       "kod": "IDH",
@@ -55,7 +60,8 @@
       "fiyat": 8.361375,
       "onceki_fiyat": 8.272711,
       "degisim_yuzde": 1.0717647455592338,
-      "kaynak": "ING"
+      "fiyat_tarihi": "2026-12-22",
+      "kaynak": "TEFAS"
     },
     "KZL": {
       "kod": "KZL",
@@ -64,7 +70,8 @@
       "fiyat": 25.420548,
       "onceki_fiyat": 25.40543,
       "degisim_yuzde": 0.05950696366878727,
-      "kaynak": "ING"
+      "fiyat_tarihi": "2026-12-22",
+      "kaynak": "TEFAS"
     },
     "MAC": {
       "kod": "MAC",
@@ -73,7 +80,8 @@
       "fiyat": 0.574001,
       "onceki_fiyat": 0.575016,
       "degisim_yuzde": -0.17651682735784213,
-      "kaynak": "ING"
+      "fiyat_tarihi": "2026-12-22",
+      "kaynak": "TEFAS"
     },
     "MTH": {
       "kod": "MTH",
@@ -82,7 +90,8 @@
       "fiyat": 1.671976,
       "onceki_fiyat": 1.656155,
       "degisim_yuzde": 0.955284982383886,
-      "kaynak": "ING"
+      "fiyat_tarihi": "2026-12-22",
+      "kaynak": "TEFAS"
     },
     "PPJ": {
       "kod": "PPJ",
@@ -91,7 +100,8 @@
       "fiyat": 2.097114,
       "onceki_fiyat": 2.094903,
       "degisim_yuzde": 0.10554187950468918,
-      "kaynak": "ING"
+      "fiyat_tarihi": "2026-12-22",
+      "kaynak": "TEFAS"
     },
     "TUA": {
       "kod": "TUA",
@@ -100,7 +110,8 @@
       "fiyat": 1.305542,
       "onceki_fiyat": 1.306323,
       "degisim_yuzde": -0.05978613252617393,
-      "kaynak": "ING"
+      "fiyat_tarihi": "2026-12-22",
+      "kaynak": "TEFAS"
     }
   }
 }
