@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - 'fon_guncelle.py'
+      - 'fon_sozluk.json'
       - '.github/workflows/fon_guncelle.yml'
 
 permissions:
@@ -28,9 +29,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
-      - name: Bağımlılıkları Kur
-        run: pip install --quiet pytefas || echo "pytefas kurulamadi, yedek kaynak kullanilacak"
 
       - name: Fon Fiyatlarını Çek ve Hesapla
         run: python fon_guncelle.py
