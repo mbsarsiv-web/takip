@@ -26,11 +26,23 @@
 
     .live-indicator { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: bold; color: #555; background-color: #f9f9f9; padding: 3px 8px; border-radius: 20px; border: 1px solid #e0e0e0; white-space: nowrap; flex-shrink: 0; }
     .pulse-dot { width: 8px; height: 8px; background-color: #00ff00; border-radius: 50%; box-shadow: 0 0 0 0 rgba(0, 255, 0, 0.7); animation: pulse 1.5s infinite; }
+    .pulse-dot.dot-warn { background-color: #f59e0b; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); animation: pulseWarn 1.5s infinite; }
+    .pulse-dot.dot-error { background-color: #dc2626; box-shadow: none; animation: none; }
+
+    #sistem-uyari-banner { display: none; padding: 6px 10px; border-radius: 6px; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+    #sistem-uyari-banner.uyari-hata { background: #fde8e8; color: #9b1c1c; border: 1px solid #f8b4b4; }
+    #sistem-uyari-banner.uyari-bilgi { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
 
     @keyframes pulse {
       0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 255, 0, 0.7); }
       70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(0, 255, 0, 0); }
       100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 255, 0, 0); }
+    }
+
+    @keyframes pulseWarn {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
     }
 
     .tab-content { display: none; }
@@ -362,6 +374,7 @@
       </div>
     </div>
 
+    <div id="sistem-uyari-banner"></div>
     <div id="loading">📡 Veriler API'den çekiliyor... Lütfen bekleyin.</div>
 
     <div id="anasayfa-tab" class="tab-content active">
@@ -406,8 +419,10 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbzt08Trm3ItUIceFbWZ5K7HuA6GMM5oCqTTE_s7iyoaTzDqNAKkCZfQSi6Ws7jtOmuCcA/exec";
+    const YENILEME_ARALIGI_MS = 60000;
     let API_SIFRE = sessionStorage.getItem("pusu_sifre") || "";
     let yenilemeZamanlayici = null;
+    let sonBasariliYuklemeZamani = 0;
 
     /* ===== V16: HÜCRE YAZMA KUYRUĞU / İSTEK SIRALAMA DEĞİŞKENLERİ ===== */
     var yazmaKuyrugu = [];        // Gönderilmeyi bekleyen hücre yazmaları (sırayla gider)
@@ -460,6 +475,28 @@
       }
     }
 
+    /* ===== BAĞLANTI / HATA DURUM GÖSTERGESİ ===== */
+    function sistemDurumuGuncelle(durum, mesaj) {
+      var dot = document.getElementById('dot-indicator');
+      var banner = document.getElementById('sistem-uyari-banner');
+      if (dot) {
+        if (durum === 'error') dot.className = 'pulse-dot dot-error';
+        else if (durum === 'warn') dot.className = 'pulse-dot dot-warn';
+        else dot.className = 'pulse-dot';
+      }
+      if (banner) {
+        if (durum === 'ok' || !mesaj) {
+          banner.style.display = 'none';
+          banner.innerText = '';
+          banner.className = '';
+        } else {
+          banner.style.display = 'block';
+          banner.className = (durum === 'error') ? 'uyari-hata' : 'uyari-bilgi';
+          banner.innerText = mesaj;
+        }
+      }
+    }
+
     /* ===== SMART TV / GÖRÜNÜM MODU ===== */
     function tvModuAlgila() {
       var kayit = null;
@@ -485,6 +522,13 @@
       tvModuUygula(acik);
     }
 
+    function yenilemeDongusuBaslat() {
+      if (yenilemeZamanlayici) clearInterval(yenilemeZamanlayici);
+      yenilemeZamanlayici = setInterval(function () {
+        if (!document.hidden) verileriYukle();
+      }, YENILEME_ARALIGI_MS);
+    }
+
     function girisYap() {
       const val = document.getElementById("sifre-input").value;
       if(!val) return;
@@ -494,11 +538,10 @@
       document.getElementById("main-app").style.display = "block";
       try {
         var onbellek = localStorage.getItem('pusu_son_veri');
-        if (onbellek) { verileriEkranaUygula(JSON.parse(onbellek)); }
+        if (onbellek) { verileriEkranaUygula(JSON.parse(onbellek), true); }
       } catch (eC) {}
-      verileriYukle();
-      if (yenilemeZamanlayici) clearInterval(yenilemeZamanlayici);
-      yenilemeZamanlayici = setInterval(verileriYukle, 30000);
+      verileriYukle(true);
+      yenilemeDongusuBaslat();
     }
 
     function sekmeAc(evt, tabId) {
@@ -555,6 +598,12 @@
       var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso.toString().trim());
       if (!m) return iso.toString().trim();
       return m[3] + '.' + m[2] + '.' + m[1];
+    }
+
+    function resmiTatilMi(d) {
+      var ayGun = ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      var sabitTatiller = ['01-01', '04-23', '05-01', '05-19', '07-15', '08-30', '10-29'];
+      return sabitTatiller.indexOf(ayGun) > -1;
     }
 
     /* ===================== V16: HÜCRE YAZMA (SIRALI KUYRUK) ===================== */
@@ -615,7 +664,7 @@
           yazmaIsle();
         } else {
           // Kuyruk boşaldı: sunucudaki GERÇEK değerleri hemen çekip ekrana yansıt
-          verileriYukle();
+          verileriYukle(true);
         }
       }).catch(function (err) {
         yazmaAktif = false;
@@ -625,7 +674,7 @@
           yazmaKuyrugu.shift();
           alert("⚠️ Bağlantı hatası: Değişiklik kaydedilemedi (" + is.sekme + " satır " + is.satir + "). Lütfen tekrar deneyin.");
           sonYazmaZamani = Date.now();
-          if (yazmaKuyrugu.length > 0) { yazmaIsle(); } else { verileriYukle(); }
+          if (yazmaKuyrugu.length > 0) { yazmaIsle(); } else { verileriYukle(true); }
         } else {
           setTimeout(yazmaIsle, 1500);
         }
@@ -675,7 +724,7 @@
         durumGoster('✔ ' + kod + ' kaydedildi.');
         if (btn) { btn.innerText = '✔ Kaydedildi'; }
         window.acikFonDetaylari[kod] = false;
-        setTimeout(function () { verileriYukle(); }, 800);
+        setTimeout(function () { verileriYukle(true); }, 800);
         return;
       }
 
@@ -719,7 +768,7 @@
         .then(function () {
           durumGoster('✔ ' + kod + ' kaydedildi, ING fiyatı ~1 dk içinde çekilecek.');
           if (btn) { btn.innerText = '✔ Kaydedildi'; }
-          setTimeout(function () { verileriYukle(); }, 1500);
+          setTimeout(function () { verileriYukle(true); }, 1500);
         })
         .catch(function (err) {
           if (err && err.message && err.message.indexOf('401') > -1) localStorage.removeItem('pusu_gh_token');
@@ -1402,10 +1451,10 @@
 
     function oncekiIsGunuStr() {
       var d = new Date();
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < 10; i++) {
         d.setDate(d.getDate() - 1);
         var g = d.getDay();
-        if (g !== 0 && g !== 6) {
+        if (g !== 0 && g !== 6 && !resmiTatilMi(d)) {
           var y = d.getFullYear();
           var m = ('0' + (d.getMonth() + 1)).slice(-2);
           var day = ('0' + d.getDate()).slice(-2);
@@ -1416,16 +1465,30 @@
     }
 
     function alsatPortfoyUygula(data) {
+      var alsatYuklendi = false;
+      var fonJsonYuklendi = false;
+      if (data) data._uyarilar = [];
+
       return Promise.all([
-        fetch('https://mbsarsiv-web.github.io/alsat/veriler.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }),
-        fetch('https://mbsarsiv-web.github.io/takip/fon_veriler.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+        fetch('https://mbsarsiv-web.github.io/alsat/veriler.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); alsatYuklendi = true; return r.json(); })
+          .catch(function () { return null; }),
+        fetch('https://mbsarsiv-web.github.io/takip/fon_veriler.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); fonJsonYuklendi = true; return r.json(); })
+          .catch(function () { return null; })
       ])
         .then(function (sonuclar) {
           var json = sonuclar[0];
           var fonVeriler = sonuclar[1];
           var allData = Array.isArray(json) ? json : (json && Array.isArray(json.islemler) ? json.islemler : null);
           var guncelFiyatlar = (json && json.guncel_fiyatlar) ? json.guncel_fiyatlar : {};
-          if (!allData || !data || !data.maliyetHisse) return data;
+          if (!alsatYuklendi || !allData || !data || !data.maliyetHisse) {
+            if (data && data._uyarilar) {
+              data._uyarilar.push('⚠️ alsat/veriler.json okunamadı; E-Tablo yedek verileri gösteriliyor.');
+            }
+            return data;
+          }
+
           var fiyatHarita = {};
           (data.maliyetHisse.satirlar || []).forEach(function (row) {
             var k = (row[0] || '').toString().trim().toUpperCase();
@@ -1439,11 +1502,12 @@
             return ra - rb;
           });
 
+          var bugunIso = bugunIsoStr();
           var byKH = {};
           chrono.forEach(function (r) {
             var key = (r.araci_kurum || '') + '||' + (r.hisse || '');
             var isFon = (r.islem_tipi || '').indexOf('FON') > -1;
-            if (!byKH[key]) byKH[key] = { hisse: (r.hisse || '').toUpperCase(), isFon: isFon, lot: 0, ham_maliyet_tl: 0, son_fiyat: 0 };
+            if (!byKH[key]) byKH[key] = { hisse: (r.hisse || '').toUpperCase(), isFon: isFon, lot: 0, ham_maliyet_tl: 0, son_fiyat: 0, fifo: [] };
             var p = byKH[key];
             if (r.islem_tipi === 'TEMETTÜ') return;
             var lot = Number(r.lot) || 0;
@@ -1455,7 +1519,12 @@
                 p.ham_maliyet_tl -= p.ham_maliyet_tl * oran;
               }
               p.lot -= lot;
-              if (Math.abs(p.lot) < 0.005) { p.lot = 0; p.ham_maliyet_tl = 0; }
+              var kalanS = lot;
+              while (kalanS > 0 && p.fifo.length > 0) {
+                if (p.fifo[0].lot <= kalanS) { kalanS -= p.fifo[0].lot; p.fifo.shift(); }
+                else { p.fifo[0].lot -= kalanS; kalanS = 0; }
+              }
+              if (Math.abs(p.lot) < 0.005) { p.lot = 0; p.ham_maliyet_tl = 0; p.fifo = []; }
             } else {
               var lotHam = Number(r.lot_ham), fiyatHam = Number(r.fiyat_ham);
               var hamTutar = (r.lot_ham !== undefined && r.lot_ham !== null && r.fiyat_ham !== undefined && r.fiyat_ham !== null && isFinite(lotHam) && isFinite(fiyatHam))
@@ -1463,6 +1532,9 @@
                 : ((lot > 0 && r.fiyat !== undefined && r.fiyat !== null && isFinite(Number(r.fiyat))) ? (lot * Number(r.fiyat)) : tl);
               p.lot += lot;
               p.ham_maliyet_tl += hamTutar;
+              var isAlis = (r.islem_tipi || '').indexOf('ALIŞ') > -1;
+              var birimAlis = lot > 0 ? (hamTutar / lot) : (Number(r.fiyat) || 0);
+              p.fifo.push({ lot: lot, fiyat: birimAlis, tarih: (isAlis && birimAlis > 0) ? (r.tarih || '').slice(0, 10) : '' });
             }
           });
 
@@ -1470,10 +1542,24 @@
           Object.keys(byKH).forEach(function (k) {
             var p = byKH[k];
             if (p.isFon || p.lot < 1) return;
-            if (!hisseMap[p.hisse]) hisseMap[p.hisse] = { hisse: p.hisse, lot: 0, ham_maliyet_tl: 0, son_fiyat: 0 };
+            if (!hisseMap[p.hisse]) hisseMap[p.hisse] = { hisse: p.hisse, lot: 0, ham_maliyet_tl: 0, son_fiyat: 0, yeni_lot: 0, yeni_deger: 0 };
             hisseMap[p.hisse].lot += p.lot;
             hisseMap[p.hisse].ham_maliyet_tl += p.ham_maliyet_tl;
             if (p.son_fiyat > 0) hisseMap[p.hisse].son_fiyat = p.son_fiyat;
+
+            var pYeniLot = 0, pYeniDeger = 0;
+            p.fifo.forEach(function (item) {
+              if (item.tarih && item.tarih >= bugunIso) {
+                pYeniLot += item.lot;
+                pYeniDeger += item.lot * item.fiyat;
+              }
+            });
+            if (pYeniLot > p.lot) {
+              pYeniDeger = pYeniDeger * (p.lot / pYeniLot);
+              pYeniLot = p.lot;
+            }
+            hisseMap[p.hisse].yeni_lot += pYeniLot;
+            hisseMap[p.hisse].yeni_deger += pYeniDeger;
           });
 
           var eksikKodlar = Object.keys(hisseMap).filter(function (kod) { return !fiyatHarita[kod]; });
@@ -1513,7 +1599,10 @@
             var kz = h.lot * (fiyat - birimMaliyet);
             var kzY = birimMaliyet > 0 ? ((fiyat / birimMaliyet) - 1) * 100 : 0;
             var onceki = (1 + degisim / 100) > 0 ? fiyat / (1 + degisim / 100) : fiyat;
-            var gunluk = h.lot * (fiyat - onceki);
+            var yeniLotH = Math.min(h.yeni_lot || 0, h.lot);
+            var yeniDegerH = (h.yeni_lot > 0) ? ((h.yeni_deger || 0) * (yeniLotH / h.yeni_lot)) : 0;
+            var eskiLotH = h.lot - yeniLotH;
+            var gunluk = (eskiLotH * (fiyat - onceki)) + (yeniLotH * fiyat - yeniDegerH);
             topToplam += toplam; topGunluk += gunluk; topKz += kz; topMaliyet += h.ham_maliyet_tl;
             yeniSatirlar.push({ kod: kod, fiyat: fiyat, lot: h.lot, maliyet: birimMaliyet, degisim: degisim, gunluk: gunluk, kz: kz, kzY: kzY, toplam: toplam });
           });
@@ -1589,10 +1678,15 @@
           var eksikFonKodlari = [];
           var fonKaynakSet = {};
           var fonEnYeniTarih = '';
+          var fonEnEskiTarih = '';
+          var eskiTarihliFonlar = [];
           if (data.maliyetFon) {
             var fonBilgiHarita = (fonVeriler && fonVeriler.fonlar) ? fonVeriler.fonlar : {};
             var fonDosyaTarihi = (fonVeriler && (fonVeriler.sayfa_tarihi || fonVeriler.guncelleme_tarihi)) ? (fonVeriler.sayfa_tarihi || fonVeriler.guncelleme_tarihi) : '';
             var gasCanliHarita = (data.fonCanliHarita && typeof data.fonCanliHarita === 'object') ? data.fonCanliHarita : {};
+            if (!fonJsonYuklendi && Object.keys(gasCanliHarita).length === 0) {
+              data._uyarilar.push('⚠️ fon_veriler.json okunamadı; yedek fon fiyatları gösteriliyor.');
+            }
             var fonYerelAdlar = {};
             try { fonYerelAdlar = JSON.parse(localStorage.getItem('pusu_fon_adlari') || '{}'); } catch (eFa) {}
             var fonSheetHarita = {};
@@ -1695,7 +1789,13 @@
               var fTarih = (secilen && secilen.fiyat_tarihi) ? secilen.fiyat_tarihi : (secilen === jsonBilgi ? fonDosyaTarihi : '');
               var fKaynak = (secilen && secilen.kaynak) ? secilen.kaynak : (sRef.fiyat > 0 ? 'GAS-ING' : 'ISLEM');
               if (fKaynak) fonKaynakSet[fKaynak] = true;
-              if (fTarih && (!fonEnYeniTarih || fTarih > fonEnYeniTarih)) fonEnYeniTarih = fTarih;
+              if (fTarih) {
+                if (!fonEnYeniTarih || fTarih > fonEnYeniTarih) fonEnYeniTarih = fTarih;
+                if (!fonEnEskiTarih || fTarih < fonEnEskiTarih) fonEnEskiTarih = fTarih;
+                if (fTarih < bugunIso) eskiTarihliFonlar.push(kod);
+              } else {
+                eskiTarihliFonlar.push(kod);
+              }
 
               fTopToplam += toplam; fTopGunluk += gunlukKz; fTopKz += kz; fTopMaliyet += fp.lot * birimMal;
               var uzunAd = (secilen && secilen.uzun_ad) ? secilen.uzun_ad : ((jsonBilgi && jsonBilgi.uzun_ad) ? jsonBilgi.uzun_ad : (fonYerelAdlar[kod] || ''));
@@ -1767,19 +1867,28 @@
             if (fonDurumBar) {
               var kaynakList = Object.keys(fonKaynakSet);
               var simdiDt = new Date();
-              var haftaIci = simdiDt.getDay() >= 1 && simdiDt.getDay() <= 5;
+              var haftaIci = simdiDt.getDay() >= 1 && simdiDt.getDay() <= 5 && !resmiTatilMi(simdiDt);
               var dakikaToplam = simdiDt.getHours() * 60 + simdiDt.getMinutes();
-              var bugunIso = bugunIsoStr();
-              var eskiUyari = haftaIci && dakikaToplam >= (10 * 60 + 30) && fonEnYeniTarih && fonEnYeniTarih < bugunIso;
+              var eskiUyari = haftaIci && dakikaToplam >= (10 * 60 + 30) && ((fonEnEskiTarih && fonEnEskiTarih < bugunIso) || eskiTarihliFonlar.length > 0);
 
-              if (fonEnYeniTarih || (fonVeriler && fonVeriler.son_guncelleme)) {
+              if (fonEnEskiTarih || fonEnYeniTarih || (fonVeriler && fonVeriler.son_guncelleme)) {
                 var parcalar = [];
-                if (fonEnYeniTarih) parcalar.push('Fiyat Tarihi: ' + isoTarihTr(fonEnYeniTarih));
+                if (fonEnEskiTarih && fonEnYeniTarih && fonEnEskiTarih !== fonEnYeniTarih) {
+                  parcalar.push('Fiyat Tarihi: ' + isoTarihTr(fonEnEskiTarih) + ' – ' + isoTarihTr(fonEnYeniTarih));
+                } else if (fonEnYeniTarih) {
+                  parcalar.push('Fiyat Tarihi: ' + isoTarihTr(fonEnYeniTarih));
+                }
                 if (kaynakList.length > 0) parcalar.push('Kaynak: ' + kaynakList.join(' + '));
                 if (fonVeriler && fonVeriler.son_guncelleme) parcalar.push('Son Kontrol: ' + fonVeriler.son_guncelleme);
                 fonDurumBar.style.display = 'block';
                 fonDurumBar.className = eskiUyari ? 'durum-eski' : 'durum-guncel';
-                fonDurumBar.innerText = (eskiUyari ? '⚠️ ING henüz bugünün fiyatlarını yayınlamadı — ' : '📅 ') + parcalar.join('  |  ');
+                var onEk = '📅 ';
+                if (eskiUyari) {
+                  onEk = (fonEnYeniTarih === bugunIso && eskiTarihliFonlar.length > 0)
+                    ? ('⚠️ Bazı fonlar henüz güncellenmedi (' + eskiTarihliFonlar.join(', ') + ') — ')
+                    : '⚠️ ING henüz bugünün fiyatlarını yayınlamadı — ';
+                }
+                fonDurumBar.innerText = onEk + parcalar.join('  |  ');
               } else {
                 fonDurumBar.style.display = 'none';
               }
@@ -1834,12 +1943,17 @@
           return data;
           });
         })
-        .catch(function () { return data; });
+        .catch(function () {
+          if (data && data._uyarilar) {
+            data._uyarilar.push('⚠️ Harici portföy verisi işlenemedi; E-Tablo yedek verileri gösteriliyor.');
+          }
+          return data;
+        });
     }
 
     var veriYukleniyorBaslangic = 0;
 
-    function verileriEkranaUygula(hamVeri) {
+    function verileriEkranaUygula(hamVeri, onbellektenMi) {
       return alsatPortfoyUygula(hamVeri).then(function (data) {
 
           document.getElementById('loading').style.display = 'none';
@@ -1961,13 +2075,26 @@
 
           tickerOlustur(data);
 
-          var simdi = new Date();
-          document.getElementById('son-guncelleme').innerText = simdi.getHours().toString().padStart(2, '0') + ':' + simdi.getMinutes().toString().padStart(2, '0') + ':' + simdi.getSeconds().toString().padStart(2, '0');
+          var uyarilar = Array.isArray(data._uyarilar) ? data._uyarilar : [];
+          if (onbellektenMi) {
+            durumGoster('Önbellek...');
+            sistemDurumuGuncelle('warn', '');
+          } else {
+            sonBasariliYuklemeZamani = Date.now();
+            var simdi = new Date();
+            document.getElementById('son-guncelleme').innerText = simdi.getHours().toString().padStart(2, '0') + ':' + simdi.getMinutes().toString().padStart(2, '0') + ':' + simdi.getSeconds().toString().padStart(2, '0');
+            if (uyarilar.length > 0) {
+              sistemDurumuGuncelle('warn', uyarilar.join('  |  '));
+            } else {
+              sistemDurumuGuncelle('ok', '');
+            }
+          }
       });
     }
 
-    function verileriYukle() {
+    function verileriYukle(zorla) {
       if(!API_SIFRE) return;
+      if (!zorla && document.hidden) return;
       if (yazmaAktif || yazmaKuyrugu.length > 0) return;
       if (veriYukleniyorBaslangic > 0 && (Date.now() - veriYukleniyorBaslangic) < 45000) return;
 
@@ -1978,15 +2105,18 @@
       var cacheBuster = "&t=" + new Date().getTime();
       var fetchUrl = API_URL + "?islem=veriGetir&sifre=" + encodeURIComponent(API_SIFRE) + cacheBuster;
 
-      fetch(fetchUrl)
-        .then(response => response.json())
-        .then(result => {
+      fetch(fetchUrl, { cache: 'no-store' })
+        .then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.json();
+        })
+        .then(function (result) {
           veriYukleniyorBaslangic = 0;
           if (istekNo < sonUygulananIstekNo) return;
           if (yazmaAktif || yazmaKuyrugu.length > 0) return;
           if (baslangic < sonYazmaZamani) {
             if (!yenidenYuklemeZamanlayici) {
-              yenidenYuklemeZamanlayici = setTimeout(function () { yenidenYuklemeZamanlayici = null; verileriYukle(); }, 800);
+              yenidenYuklemeZamanlayici = setTimeout(function () { yenidenYuklemeZamanlayici = null; verileriYukle(true); }, 800);
             }
             return;
           }
@@ -1994,20 +2124,34 @@
           sonUygulananIstekNo = istekNo;
 
           if (!result || !result.basari) {
-            if (result && result.hata && result.hata.indexOf("Yetkisiz") > -1) {
+            var hataMesaji = (result && result.hata) ? result.hata : 'Sunucu geçersiz yanıt döndürdü.';
+            if (hataMesaji.indexOf("Yetkisiz") > -1) {
               sessionStorage.removeItem("pusu_sifre");
-              alert(result.hata);
+              alert(hataMesaji);
               location.reload();
+              return;
             }
+            sistemDurumuGuncelle('error', '⚠️ Sunucu hatası: ' + hataMesaji + ' (ekranda eski veriler görünüyor olabilir)');
+            if (!sonBasariliYuklemeZamani) durumGoster('Sunucu Hatası');
             return;
           }
           try { localStorage.setItem('pusu_son_veri', JSON.stringify(result.veri)); } catch (eLs) {}
-          return verileriEkranaUygula(result.veri);
-        }).catch(error => {
+          return verileriEkranaUygula(result.veri, false);
+        }).catch(function (error) {
           veriYukleniyorBaslangic = 0;
           console.error("Veri hatası", error);
+          sistemDurumuGuncelle('error', '⚠️ Sunucu bağlantısı kurulamadı; ekranda eski veriler görünüyor olabilir.');
+          if (!sonBasariliYuklemeZamani) durumGoster('Bağlantı Hatası');
         });
     }
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && API_SIFRE) {
+        if (Date.now() - sonBasariliYuklemeZamani > 15000) {
+          verileriYukle(true);
+        }
+      }
+    });
 
     window.onload = function() {
       tvModuUygula(tvModuAlgila());
@@ -2018,10 +2162,10 @@
         document.getElementById("main-app").style.display = "block";
         try {
           var onbellek = localStorage.getItem('pusu_son_veri');
-          if (onbellek) { verileriEkranaUygula(JSON.parse(onbellek)); }
+          if (onbellek) { verileriEkranaUygula(JSON.parse(onbellek), true); }
         } catch (eC) {}
-        verileriYukle();
-        yenilemeZamanlayici = setInterval(verileriYukle, 30000);
+        verileriYukle(true);
+        yenilemeDongusuBaslat();
       }
     };
   </script>
