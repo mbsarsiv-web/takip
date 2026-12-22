@@ -102,6 +102,9 @@
     #maliyet-fon-tab .fon-ana-satir:hover td:first-child { background-color: #eef5f0; }
     #maliyet-fon-tab .fon-ok { display: inline-block; width: 14px; font-size: 10px; color: #274e37; transition: transform 0.15s; }
     #maliyet-fon-tab .fon-detay-satir td { background-color: #f8fbf9; text-align: left; padding: 6px 12px; font-size: 12px; color: #1b4332; font-weight: 700; white-space: normal; border-top: none; }
+    #fon-durum-bar { display: none; padding: 5px 10px; border-radius: 6px; margin-bottom: 6px; font-size: 11.5px; font-weight: 700; }
+    #fon-durum-bar.durum-guncel { background: #eef5f0; color: #1b4332; border: 1px solid #c7dfd0; }
+    #fon-durum-bar.durum-eski { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
 
     #genel-tablo-table { 
         width: 92% !important; 
@@ -376,7 +379,7 @@
     </div>
 
     <div id="maliyet-hisse-tab" class="tab-content"><div class="table-container"><table><thead><tr id="maliyet-hisse-headers"></tr></thead><tbody id="maliyet-hisse-body"></tbody></table></div></div>
-    <div id="maliyet-fon-tab" class="tab-content"><div id="fon-uyari-banner" style="display:none; background:#fff3cd; color:#856404; border:1px solid #ffeeba; padding:8px 12px; border-radius:6px; margin-bottom:8px; font-size:12.5px; font-weight:bold;"></div><div class="table-container"><table><thead><tr id="maliyet-fon-headers"></tr></thead><tbody id="maliyet-fon-body"></tbody></table></div></div>
+    <div id="maliyet-fon-tab" class="tab-content"><div id="fon-uyari-banner" style="display:none; background:#fff3cd; color:#856404; border:1px solid #ffeeba; padding:8px 12px; border-radius:6px; margin-bottom:8px; font-size:12.5px; font-weight:bold;"></div><div id="fon-durum-bar"></div><div class="table-container"><table><thead><tr id="maliyet-fon-headers"></tr></thead><tbody id="maliyet-fon-body"></tbody></table></div></div>
     
     <div id="hisse-alimi-tab" class="tab-content">
        <div class="table-container">
@@ -539,6 +542,21 @@
       return isaret + (sayi * 100).toFixed(2).replace(/\./g, ',') + "%";
     }
 
+    function bugunIsoStr() {
+      var d = new Date();
+      var y = d.getFullYear();
+      var m = ('0' + (d.getMonth() + 1)).slice(-2);
+      var day = ('0' + d.getDate()).slice(-2);
+      return y + '-' + m + '-' + day;
+    }
+
+    function isoTarihTr(iso) {
+      if (!iso) return '';
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso.toString().trim());
+      if (!m) return iso.toString().trim();
+      return m[3] + '.' + m[2] + '.' + m[1];
+    }
+
     /* ===================== V16: HÜCRE YAZMA (SIRALI KUYRUK) ===================== */
     function durumGoster(metin) {
       var el = document.getElementById('son-guncelleme');
@@ -699,7 +717,7 @@
           }).catch(function () { return null; });
         })
         .then(function () {
-          durumGoster('✔ ' + kod + ' kaydedildi, ING fiyatı ~1 dk içinde çekilecek.');
+          durumGoster('✔ ' + kod + ' kaydedildi, fon fiyatı ~1 dk içinde çekilecek.');
           if (btn) { btn.innerText = '✔ Kaydedildi'; }
           setTimeout(function () { verileriYukle(); }, 1500);
         })
@@ -794,7 +812,12 @@
                 wrap.appendChild(btn);
                 dTd.appendChild(wrap);
               } else {
-                dTd.innerText = '📌 ' + fDetay.uzunAd;
+                var detayMetin = '📌 ' + fDetay.uzunAd;
+                var ekBilgi = [];
+                if (fDetay.fiyatTarihi) ekBilgi.push(isoTarihTr(fDetay.fiyatTarihi));
+                if (fDetay.kaynak) ekBilgi.push(fDetay.kaynak);
+                if (ekBilgi.length > 0) detayMetin += '   •   ' + ekBilgi.join(' / ');
+                dTd.innerText = detayMetin;
               }
               dTr.appendChild(dTd);
               body.appendChild(dTr);
@@ -1394,8 +1417,8 @@
 
     function alsatPortfoyUygula(data) {
       return Promise.all([
-        fetch('https://mbsarsiv-web.github.io/alsat/veriler.json?t=' + Date.now()).then(function (r) { return r.json(); }),
-        fetch('https://mbsarsiv-web.github.io/takip/fon_veriler.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+        fetch('https://mbsarsiv-web.github.io/alsat/veriler.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }),
+        fetch('https://mbsarsiv-web.github.io/takip/fon_veriler.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       ])
         .then(function (sonuclar) {
           var json = sonuclar[0];
@@ -1548,7 +1571,7 @@
 
           if (data.maliyetHisse.altHesaplamalar && data.maliyetHisse.altHesaplamalar.length > 0) {
             data.maliyetHisse.altHesaplamalar.forEach(function (alt) {
-              var metin = (alt || []).join(' ').toUpperCase();
+              var metin = turkceKarakterTemizle((alt || []).join(' '));
               if (metin.indexOf('DOLAR') > -1 && topUsd > 0 && alt.length > 8) {
                 alt[8] = alsatSayiYaz(topUsd, 2) + '$';
               } else if (metin.indexOf('ALTIN') > -1 && topGr > 0 && alt.length > 8) {
@@ -1564,8 +1587,12 @@
 
           var fonOzet = null;
           var eksikFonKodlari = [];
+          var fonKaynakSet = {};
+          var fonEnYeniTarih = '';
           if (data.maliyetFon) {
             var fonBilgiHarita = (fonVeriler && fonVeriler.fonlar) ? fonVeriler.fonlar : {};
+            var fonDosyaTarihi = (fonVeriler && (fonVeriler.sayfa_tarihi || fonVeriler.guncelleme_tarihi)) ? (fonVeriler.sayfa_tarihi || fonVeriler.guncelleme_tarihi) : '';
+            var gasCanliHarita = (data.fonCanliHarita && typeof data.fonCanliHarita === 'object') ? data.fonCanliHarita : {};
             var fonYerelAdlar = {};
             try { fonYerelAdlar = JSON.parse(localStorage.getItem('pusu_fon_adlari') || '{}'); } catch (eFa) {}
             var fonSheetHarita = {};
@@ -1620,14 +1647,27 @@
             Object.keys(fonByKod).sort().forEach(function (kod) {
               var fp = fonByKod[kod];
               if (fp.lot < 1) return;
-              var ingBilgi = fonBilgiHarita[kod];
+              var jsonBilgi = fonBilgiHarita[kod] || null;
+              var gasBilgi = gasCanliHarita[kod] || null;
+              var secilen = null;
+
+              if (jsonBilgi && jsonBilgi.fiyat > 0 && gasBilgi && gasBilgi.fiyat > 0) {
+                var jt = jsonBilgi.fiyat_tarihi || fonDosyaTarihi || '';
+                var gt = gasBilgi.fiyat_tarihi || '';
+                secilen = (gt && jt && gt > jt) ? gasBilgi : jsonBilgi;
+              } else if (jsonBilgi && jsonBilgi.fiyat > 0) {
+                secilen = jsonBilgi;
+              } else if (gasBilgi && gasBilgi.fiyat > 0) {
+                secilen = gasBilgi;
+              }
+
               var sRef = fonSheetHarita[kod] || {};
-              var fiyat = (ingBilgi && ingBilgi.fiyat > 0) ? ingBilgi.fiyat : (sRef.fiyat > 0 ? sRef.fiyat : fp.son_fiyat);
+              var fiyat = (secilen && secilen.fiyat > 0) ? secilen.fiyat : (sRef.fiyat > 0 ? sRef.fiyat : fp.son_fiyat);
               if (!(fiyat > 0)) fiyat = 0;
-              var oncekiFiyat = (ingBilgi && ingBilgi.onceki_fiyat > 0) ? ingBilgi.onceki_fiyat : 0;
+              var oncekiFiyat = (secilen && secilen.onceki_fiyat > 0) ? secilen.onceki_fiyat : 0;
               var degisim = 0;
-              if (ingBilgi && oncekiFiyat > 0) {
-                degisim = (ingBilgi.degisim_yuzde !== undefined) ? ingBilgi.degisim_yuzde : ((fiyat / oncekiFiyat - 1) * 100);
+              if (secilen && oncekiFiyat > 0) {
+                degisim = (secilen.degisim_yuzde !== undefined && secilen.degisim_yuzde !== null) ? secilen.degisim_yuzde : ((fiyat / oncekiFiyat - 1) * 100);
               } else if (sRef.degisim) {
                 degisim = sRef.degisim;
                 if ((1 + degisim / 100) > 0) oncekiFiyat = fiyat / (1 + degisim / 100);
@@ -1652,11 +1692,16 @@
               if (eskiLot > 0.000001 && oncekiFiyat > 0) gunlukKz += eskiLot * (fiyat - oncekiFiyat);
               if (eskiLot <= 0.000001) gunlukKz = kz;
 
+              var fTarih = (secilen && secilen.fiyat_tarihi) ? secilen.fiyat_tarihi : (secilen === jsonBilgi ? fonDosyaTarihi : '');
+              var fKaynak = (secilen && secilen.kaynak) ? secilen.kaynak : (sRef.fiyat > 0 ? 'GAS' : 'ISLEM');
+              if (fKaynak) fonKaynakSet[fKaynak] = true;
+              if (fTarih && (!fonEnYeniTarih || fTarih > fonEnYeniTarih)) fonEnYeniTarih = fTarih;
+
               fTopToplam += toplam; fTopGunluk += gunlukKz; fTopKz += kz; fTopMaliyet += fp.lot * birimMal;
-              var uzunAd = (ingBilgi && ingBilgi.uzun_ad) ? ingBilgi.uzun_ad : (fonYerelAdlar[kod] || '');
+              var uzunAd = (secilen && secilen.uzun_ad) ? secilen.uzun_ad : ((jsonBilgi && jsonBilgi.uzun_ad) ? jsonBilgi.uzun_ad : (fonYerelAdlar[kod] || ''));
               var eksikMi = !uzunAd;
               if (eksikMi) eksikFonKodlari.push(kod);
-              window.fonDetayHarita[kod] = { uzunAd: uzunAd, eksik: eksikMi };
+              window.fonDetayHarita[kod] = { uzunAd: uzunAd, eksik: eksikMi, fiyatTarihi: fTarih, kaynak: fKaynak };
               var adNorm = turkceKarakterTemizle(uzunAd);
               var grup = 2;
               if (adNorm.indexOf('ALTIN') > -1 || adNorm.indexOf('KIYMETLI MADEN') > -1 || ['KZL', 'GGK', 'TUA'].indexOf(kod) > -1) grup = 1;
@@ -1703,7 +1748,7 @@
 
               if (data.maliyetFon.altHesaplamalar && data.maliyetFon.altHesaplamalar.length > 0) {
                 data.maliyetFon.altHesaplamalar.forEach(function (alt) {
-                  var metin = (alt || []).join(' ').toUpperCase();
+                  var metin = turkceKarakterTemizle((alt || []).join(' '));
                   if (metin.indexOf('DOLAR') > -1 && fUsd > 0 && alt.length > 8) {
                     alt[8] = alsatSayiYaz(fUsd, 2) + '$';
                   } else if (metin.indexOf('ALTIN') > -1 && fGr > 0 && alt.length > 8) {
@@ -1715,6 +1760,28 @@
                     alt[8] = alsatSayiYaz(fTopToplam, 0) + 'TL';
                   }
                 });
+              }
+            }
+
+            var fonDurumBar = document.getElementById('fon-durum-bar');
+            if (fonDurumBar) {
+              var kaynakList = Object.keys(fonKaynakSet);
+              var simdiDt = new Date();
+              var haftaIci = simdiDt.getDay() >= 1 && simdiDt.getDay() <= 5;
+              var dakikaToplam = simdiDt.getHours() * 60 + simdiDt.getMinutes();
+              var bugunIso = bugunIsoStr();
+              var eskiUyari = haftaIci && dakikaToplam >= (10 * 60 + 30) && fonEnYeniTarih && fonEnYeniTarih < bugunIso;
+
+              if (fonEnYeniTarih || (fonVeriler && fonVeriler.son_guncelleme)) {
+                var parcalar = [];
+                if (fonEnYeniTarih) parcalar.push('Fiyat Tarihi: ' + isoTarihTr(fonEnYeniTarih));
+                if (kaynakList.length > 0) parcalar.push('Kaynak: ' + kaynakList.join(' + '));
+                if (fonVeriler && fonVeriler.son_guncelleme) parcalar.push('Son Güncelleme: ' + fonVeriler.son_guncelleme);
+                fonDurumBar.style.display = 'block';
+                fonDurumBar.className = eskiUyari ? 'durum-eski' : 'durum-guncel';
+                fonDurumBar.innerText = (eskiUyari ? '⚠️ Fon fiyatları bugünün tarihine henüz güncellenmedi — ' : '📅 ') + parcalar.join('  |  ');
+              } else {
+                fonDurumBar.style.display = 'none';
               }
             }
           }
