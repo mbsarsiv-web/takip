@@ -115,7 +115,6 @@
     #maliyet-fon-tab .fon-ok { display: inline-block; width: 14px; font-size: 10px; color: #274e37; transition: transform 0.15s; }
     #maliyet-fon-tab .fon-detay-satir td { background-color: #f8fbf9; text-align: left; padding: 6px 12px; font-size: 12px; color: #1b4332; font-weight: 700; white-space: normal; border-top: none; }
     #fon-durum-bar { display: none; padding: 5px 10px; border-radius: 6px; margin-bottom: 6px; font-size: 11.5px; font-weight: 700; }
-    #fon-durum-bar.durum-guncel { background: #eef5f0; color: #1b4332; border: 1px solid #c7dfd0; }
     #fon-durum-bar.durum-eski { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
 
     #genel-tablo-table { 
@@ -862,10 +861,9 @@
                 dTd.appendChild(wrap);
               } else {
                 var detayMetin = '📌 ' + fDetay.uzunAd;
-                var ekBilgi = [];
-                if (fDetay.fiyatTarihi) ekBilgi.push(isoTarihTr(fDetay.fiyatTarihi));
-                if (fDetay.kaynak) ekBilgi.push(fDetay.kaynak);
-                if (ekBilgi.length > 0) detayMetin += '   •   ' + ekBilgi.join(' / ');
+                var guncZaman = fDetay.guncellemeZamani || (fDetay.fiyatTarihi ? isoTarihTr(fDetay.fiyatTarihi) : '');
+                if (guncZaman) detayMetin += '   •   Güncelleme: ' + guncZaman;
+                if (fDetay.kaynak) detayMetin += '   •   ' + fDetay.kaynak;
                 dTd.innerText = detayMetin;
               }
               dTr.appendChild(dTd);
@@ -1676,7 +1674,6 @@
 
           var fonOzet = null;
           var eksikFonKodlari = [];
-          var fonKaynakSet = {};
           var fonEnYeniTarih = '';
           var fonEnEskiTarih = '';
           var eskiTarihliFonlar = [];
@@ -1787,8 +1784,14 @@
               if (eskiLot <= 0.000001) gunlukKz = kz;
 
               var fTarih = (secilen && secilen.fiyat_tarihi) ? secilen.fiyat_tarihi : (secilen === jsonBilgi ? fonDosyaTarihi : '');
+              var fZaman = (secilen && secilen.guncelleme_zamani) ? secilen.guncelleme_zamani : '';
+              if (!fZaman && jsonBilgi && jsonBilgi.guncelleme_zamani && (!fTarih || jsonBilgi.fiyat_tarihi === fTarih)) {
+                fZaman = jsonBilgi.guncelleme_zamani;
+              }
+              if (!fZaman && gasBilgi && gasBilgi.guncelleme_zamani && (!fTarih || gasBilgi.fiyat_tarihi === fTarih)) {
+                fZaman = gasBilgi.guncelleme_zamani;
+              }
               var fKaynak = (secilen && secilen.kaynak) ? secilen.kaynak : (sRef.fiyat > 0 ? 'GAS-ING' : 'ISLEM');
-              if (fKaynak) fonKaynakSet[fKaynak] = true;
               if (fTarih) {
                 if (!fonEnYeniTarih || fTarih > fonEnYeniTarih) fonEnYeniTarih = fTarih;
                 if (!fonEnEskiTarih || fTarih < fonEnEskiTarih) fonEnEskiTarih = fTarih;
@@ -1801,7 +1804,7 @@
               var uzunAd = (secilen && secilen.uzun_ad) ? secilen.uzun_ad : ((jsonBilgi && jsonBilgi.uzun_ad) ? jsonBilgi.uzun_ad : (fonYerelAdlar[kod] || ''));
               var eksikMi = !uzunAd;
               if (eksikMi) eksikFonKodlari.push(kod);
-              window.fonDetayHarita[kod] = { uzunAd: uzunAd, eksik: eksikMi, fiyatTarihi: fTarih, kaynak: fKaynak };
+              window.fonDetayHarita[kod] = { uzunAd: uzunAd, eksik: eksikMi, fiyatTarihi: fTarih, guncellemeZamani: fZaman, kaynak: fKaynak };
               var adNorm = turkceKarakterTemizle(uzunAd);
               var grup = 2;
               if (adNorm.indexOf('ALTIN') > -1 || adNorm.indexOf('KIYMETLI MADEN') > -1 || ['KZL', 'GGK', 'TUA'].indexOf(kod) > -1) grup = 1;
@@ -1865,32 +1868,20 @@
 
             var fonDurumBar = document.getElementById('fon-durum-bar');
             if (fonDurumBar) {
-              var kaynakList = Object.keys(fonKaynakSet);
               var simdiDt = new Date();
               var haftaIci = simdiDt.getDay() >= 1 && simdiDt.getDay() <= 5 && !resmiTatilMi(simdiDt);
               var dakikaToplam = simdiDt.getHours() * 60 + simdiDt.getMinutes();
               var eskiUyari = haftaIci && dakikaToplam >= (10 * 60 + 30) && ((fonEnEskiTarih && fonEnEskiTarih < bugunIso) || eskiTarihliFonlar.length > 0);
 
-              if (fonEnEskiTarih || fonEnYeniTarih || (fonVeriler && fonVeriler.son_guncelleme)) {
-                var parcalar = [];
-                if (fonEnEskiTarih && fonEnYeniTarih && fonEnEskiTarih !== fonEnYeniTarih) {
-                  parcalar.push('Fiyat Tarihi: ' + isoTarihTr(fonEnEskiTarih) + ' – ' + isoTarihTr(fonEnYeniTarih));
-                } else if (fonEnYeniTarih) {
-                  parcalar.push('Fiyat Tarihi: ' + isoTarihTr(fonEnYeniTarih));
-                }
-                if (kaynakList.length > 0) parcalar.push('Kaynak: ' + kaynakList.join(' + '));
-                if (fonVeriler && fonVeriler.son_guncelleme) parcalar.push('Son Kontrol: ' + fonVeriler.son_guncelleme);
+              if (eskiUyari) {
                 fonDurumBar.style.display = 'block';
-                fonDurumBar.className = eskiUyari ? 'durum-eski' : 'durum-guncel';
-                var onEk = '📅 ';
-                if (eskiUyari) {
-                  onEk = (fonEnYeniTarih === bugunIso && eskiTarihliFonlar.length > 0)
-                    ? ('⚠️ Bazı fonlar henüz güncellenmedi (' + eskiTarihliFonlar.join(', ') + ') — ')
-                    : '⚠️ ING henüz bugünün fiyatlarını yayınlamadı — ';
-                }
-                fonDurumBar.innerText = onEk + parcalar.join('  |  ');
+                fonDurumBar.className = 'durum-eski';
+                fonDurumBar.innerText = (fonEnYeniTarih === bugunIso && eskiTarihliFonlar.length > 0)
+                  ? ('⚠️ Bazı fonlar henüz güncellenmedi: ' + eskiTarihliFonlar.join(', '))
+                  : '⚠️ ING henüz bugünün fon fiyatlarını yayınlamadı.';
               } else {
                 fonDurumBar.style.display = 'none';
+                fonDurumBar.innerText = '';
               }
             }
           }
