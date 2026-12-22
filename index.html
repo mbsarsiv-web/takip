@@ -117,6 +117,7 @@
     #fon-durum-bar { display: none; padding: 5px 10px; border-radius: 6px; margin-bottom: 6px; font-size: 11.5px; font-weight: 700; }
     #fon-durum-bar.durum-eski { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
 
+    /* GENEL TABLO + AÇILIR HİSSE/FON DETAY KARTLARI */
     #genel-tablo-table { 
         width: 92% !important; 
         min-width: 750px;
@@ -125,7 +126,8 @@
         border-spacing: 0;
         border-radius: 10px; 
         overflow: hidden; 
-        box-shadow: 0 8px 25px rgba(0,0,0,0.08); 
+        box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+        border: 1px solid #e2e8f0;
     }
     #genel-tablo-table th { 
         background-color: #21438b !important; 
@@ -133,7 +135,7 @@
         padding: 12px 14px !important; 
         font-size: 14.5px !important; 
         font-weight: 800 !important;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.4px;
         border: none !important;
         text-align: center !important; 
         vertical-align: middle;
@@ -148,30 +150,92 @@
         transition: background-color 0.2s ease;
     }
     #genel-tablo-table tr:last-child td { border-bottom: none !important; }
-    #genel-tablo-table td:first-child { 
+    #genel-tablo-table tr:not(.genel-detay-row) td:first-child { 
         text-align: left !important; 
         background-color: #f8f9fa !important; 
         border-right: 2px solid #eef2f5 !important; 
         padding-left: 18px !important;
     }
+    .gt-tutar-tl { font-size: 15px; font-weight: 900; color: #1e3c72; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .gt-tutar-usd { font-size: 12px; font-weight: 800; color: #00897b; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .gt-tutar-gr { font-size: 12px; font-weight: 800; color: #d84315; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .gt-gun-tl { font-size: 15px; font-weight: 900; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+    .gt-gun-yuzde { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .gt-gun-yok { color: #888; font-size: 13px; font-weight: 700; }
+    .gt-kz-val, .gt-kzy-val { font-size: 16px !important; font-weight: 900 !important; font-variant-numeric: tabular-nums; }
+
     .genel-tikla-satir { cursor: pointer; }
     .genel-tikla-satir:hover td:first-child { background-color: #eef3fb !important; }
     .genel-ok { display: inline-block; width: 14px; font-size: 10px; color: #21438b; }
-    .genel-detay-row td { padding: 7px 12px !important; background-color: #f8fafd !important; text-align: left !important; }
-    .genel-mini-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 7px; }
-    .genel-mini-chip { display: flex; justify-content: space-between; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 5px; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; border: 1px solid rgba(0,0,0,0.07); }
-    .genel-chip-kod { color: #1e3c72; text-align: left; flex-shrink: 0; }
-    .genel-chip-sag { display: inline-flex; align-items: center; flex-shrink: 0; }
-    .genel-chip-yuzde { display: inline-block; width: 42px; text-align: right; }
-    .genel-chip-ayrac { display: inline-block; width: 8px; text-align: center; opacity: 0.45; }
-    .genel-chip-tl { display: inline-block; width: 64px; text-align: right; }
-    .genel-chip-up { background: #e8f5e9; color: #1b5e20; }
-    .genel-chip-down { background: #ffebee; color: #b71c1c; }
-    .genel-chip-flat { background: #f3f4f6; color: #555; }
 
-    /* KESİNTİSİZ KAYAN YAZI (GPU/CSS ANİMASYONLU - VERİ YENİLENİRKEN DURAKSAMAZ) */
+    #genel-tablo-table tr.genel-detay-row > td {
+        padding: 10px 12px !important;
+        background-color: #f3f6fb !important;
+        border-right: none !important;
+        border-bottom: 2px solid #dbe4f0 !important;
+        text-align: left !important;
+        white-space: normal !important;
+    }
+    .genel-mini-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px 8px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .genel-mini-chip {
+        display: grid;
+        grid-template-columns: minmax(48px, auto) 58px 1fr;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 8px;
+        border-radius: 7px;
+        font-size: 11px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-left-width: 3.5px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        box-sizing: border-box;
+        min-width: 0;
+    }
+    .genel-chip-kod {
+        color: #1e3c72;
+        font-weight: 900;
+        text-align: left;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .genel-chip-yuzde {
+        display: inline-block;
+        padding: 2px 5px;
+        border-radius: 4px;
+        text-align: center;
+        font-size: 10px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+    .genel-chip-tl {
+        text-align: right;
+        white-space: nowrap;
+        font-weight: 800;
+    }
+    .genel-chip-up { background: #f0fdf4; border-color: #bbf7d0; border-left-color: #16a34a; color: #15803d; }
+    .genel-chip-up .genel-chip-yuzde { background: rgba(22, 163, 74, 0.14); color: #15803d; }
+    .genel-chip-down { background: #fef2f2; border-color: #fecaca; border-left-color: #dc2626; color: #b91c1c; }
+    .genel-chip-down .genel-chip-yuzde { background: rgba(220, 38, 38, 0.12); color: #b91c1c; }
+    .genel-chip-flat { background: #f8fafc; border-color: #e2e8f0; border-left-color: #94a3b8; color: #475569; }
+    .genel-chip-flat .genel-chip-yuzde { background: rgba(100, 116, 139, 0.12); color: #475569; }
+
+    @media (max-width: 1120px) and (min-width: 769px) {
+      .genel-mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    /* KESİNTİSİZ KAYAN YAZI (GPU/CSS ANİMASYONLU - TABLO İLE AYNI GENİŞLİKTE) */
     .ticker-wrap { 
-        width: 85%; 
+        width: 92%; 
         min-width: 750px; 
         margin: 0 auto 35px auto; 
         background-color: #f8f9fa; 
@@ -181,7 +245,8 @@
         display: flex; 
         align-items: center; 
         height: 40px; 
-        box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        box-sizing: border-box;
     }
     .ticker-title { 
         background-color: #21438b; 
@@ -334,44 +399,111 @@
       #hisse-alimi-tab table { min-width: 700px; max-width: none; }
       #hisse-alimi-tab .edit-input { font-size: 16px; height: 32px; min-height: 30px; }
 
-      /* Genel tablo: ekrana sığar, açılan hisseler/fonlar 2 sütun ve taşmadan yerleşir */
-      #genel-tablo-table { width: 100% !important; min-width: 0; margin: 10px 0 12px 0; border-radius: 8px; overflow: visible; }
-      #genel-tablo-table th { padding: 10px 4px !important; font-size: 11px !important; letter-spacing: 0; }
-      #genel-tablo-table td { padding: 8px 4px !important; font-size: 12px !important; }
-      #genel-tablo-table td:first-child { padding-left: 8px !important; }
-      #genel-tablo-table .genel-detay-row td,
-      #genel-tablo-table .genel-detay-row td:first-child {
-        padding: 6px 4px !important;
+      /* Genel tablo: 5 sütunun tamamı kaydırma çubuğu olmadan ekrana sığar ve hizalanır */
+      #genel-tablo-tab .table-container { overflow-x: hidden; }
+      #genel-tablo-table {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed;
+        margin: 8px 0 10px 0;
+        border-radius: 8px;
+        overflow: hidden;
+        box-sizing: border-box;
+      }
+      #genel-tablo-table th {
+        padding: 8px 2px !important;
+        font-size: 9.5px !important;
+        letter-spacing: 0;
         white-space: normal !important;
-        border-right: none !important;
+        line-height: 1.15;
+        word-break: break-word;
+      }
+      #genel-tablo-table td {
+        padding: 7px 2px !important;
+        font-size: 10.5px !important;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      #genel-tablo-table thead th:nth-child(1),
+      #genel-tablo-table tr:not(.genel-detay-row) td:nth-child(1) { width: 18.5%; }
+      #genel-tablo-table thead th:nth-child(2),
+      #genel-tablo-table tr:not(.genel-detay-row) td:nth-child(2) { width: 26.5%; }
+      #genel-tablo-table thead th:nth-child(3),
+      #genel-tablo-table tr:not(.genel-detay-row) td:nth-child(3) { width: 22%; }
+      #genel-tablo-table thead th:nth-child(4),
+      #genel-tablo-table tr:not(.genel-detay-row) td:nth-child(4) { width: 21%; }
+      #genel-tablo-table thead th:nth-child(5),
+      #genel-tablo-table tr:not(.genel-detay-row) td:nth-child(5) { width: 12%; }
+
+      #genel-tablo-table tr:not(.genel-detay-row) td:first-child {
+        padding-left: 5px !important;
+        padding-right: 2px !important;
+        font-size: 10px !important;
+      }
+      .genel-ok { width: 10px; font-size: 8.5px; }
+
+      .gt-tutar-tl { font-size: 11px; line-height: 1.25; }
+      .gt-tutar-usd, .gt-tutar-gr { font-size: 8.5px; line-height: 1.25; }
+      .gt-gun-tl { font-size: 10px; margin-bottom: 1px; }
+      .gt-gun-yuzde { font-size: 9.5px; }
+      .gt-gun-yok { font-size: 9.5px; }
+      .gt-kz-val { font-size: 10px !important; }
+      .gt-kzy-val { font-size: 9.5px !important; }
+
+      /* Açılır Hisseler / Fonlar kartları: tablo ile birebir hizalı, 2 satırlı ferah kartlar */
+      #genel-tablo-table tr.genel-detay-row > td {
+        padding: 6px !important;
       }
       .genel-mini-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 5px;
-        width: calc(100vw - 16px);
-        max-width: 100%;
-        position: sticky;
-        left: 3px;
+        gap: 6px;
+        width: 100%;
+        position: static;
+        left: auto;
         box-sizing: border-box;
       }
       .genel-mini-chip {
-        font-size: 10.5px;
-        padding: 4px 6px;
-        gap: 4px;
-        min-width: 0;
-        box-sizing: border-box;
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto auto;
+        gap: 3px 6px;
+        padding: 6px 8px;
+        border-radius: 7px;
       }
-      .genel-chip-yuzde { width: auto; }
-      .genel-chip-ayrac { width: auto; padding: 0 2px; }
-      .genel-chip-tl { width: auto; }
+      .genel-chip-kod {
+        grid-column: 1;
+        grid-row: 1;
+        font-size: 11.5px;
+      }
+      .genel-chip-yuzde {
+        grid-column: 2;
+        grid-row: 1;
+        font-size: 10px;
+        padding: 1px 5px;
+      }
+      .genel-chip-tl {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        font-size: 11.5px;
+        text-align: right;
+        padding-top: 3px;
+        border-top: 1px dashed rgba(15, 23, 42, 0.1);
+      }
 
-      .ticker-wrap { width: calc(100vw - 10px); max-width: 100%; min-width: 0; margin: 0 0 20px 0; height: 38px; position: sticky; left: 0; }
+      .ticker-wrap { width: 100%; max-width: 100%; min-width: 0; margin: 0 0 18px 0; height: 38px; border-radius: 8px; position: static; }
       .ticker-title { padding: 0 10px; font-size: 11px; }
-      .ticker-item { font-size: 13px; padding: 0 14px; }
+      .ticker-item { font-size: 12.5px; padding: 0 14px; }
     }
 
-    @media (max-width: 365px) {
-      .genel-mini-chip { font-size: 9.5px; padding: 3px 4px; gap: 2px; }
+    @media (max-width: 375px) {
+      #genel-tablo-table th { font-size: 8.5px !important; }
+      #genel-tablo-table tr:not(.genel-detay-row) td:first-child { font-size: 9px !important; padding-left: 4px !important; }
+      .gt-tutar-tl { font-size: 10px; }
+      .gt-tutar-usd, .gt-tutar-gr { font-size: 7.8px; }
+      .gt-gun-tl, .gt-kz-val { font-size: 9px !important; }
+      .gt-gun-yuzde, .gt-kzy-val { font-size: 8.5px !important; }
+      .genel-mini-chip { padding: 5px 6px; gap: 2px 4px; }
+      .genel-chip-kod, .genel-chip-tl { font-size: 10.5px; }
+      .genel-chip-yuzde { font-size: 9px; padding: 1px 4px; }
     }
 
     /* =====================================================================
@@ -390,11 +522,9 @@
     body.tv-mode .edit-input { min-height: 26px; font-size: 13px; }
     body.tv-mode .login-box { padding: 40px 50px; }
     body.tv-mode #genel-tablo-table, body.tv-mode .ticker-wrap { width: 100% !important; min-width: 0 !important; }
-    body.tv-mode .genel-mini-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-    body.tv-mode .genel-mini-chip { font-size: 9.5px; padding: 2px 5px; }
-    body.tv-mode .genel-chip-yuzde { width: 42px; }
-    body.tv-mode .genel-chip-ayrac { width: 8px; }
-    body.tv-mode .genel-chip-tl { width: 64px; }
+    body.tv-mode .genel-mini-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px 7px; }
+    body.tv-mode .genel-mini-chip { grid-template-columns: minmax(42px, auto) 54px 1fr; font-size: 10px; padding: 4px 6px; gap: 4px; }
+    body.tv-mode .genel-chip-yuzde { font-size: 9.5px; padding: 1px 4px; }
   </style>
 </head>
 <body>
@@ -1159,6 +1289,18 @@
       return list;
     }
 
+    function genelChipFormatla(degStr, gunStr) {
+      var dNum = parseSayi(degStr);
+      var gNum = parseSayi(gunStr);
+      var dAbs = Math.abs(dNum).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      var gAbs = Math.abs(gNum).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      var degYazi = (dNum > 0.0001 ? '+%' : (dNum < -0.0001 ? '-%' : '%')) + dAbs;
+      var gunYazi = (gNum > 0.005 ? '+' : (gNum < -0.005 ? '-' : '')) + gAbs + ' TL';
+      var refVal = Math.abs(gNum) >= 0.01 ? gNum : dNum;
+      var cls = refVal > 0 ? 'genel-chip-up' : (refVal < 0 ? 'genel-chip-down' : 'genel-chip-flat');
+      return { degYazi: degYazi, gunYazi: gunYazi, cls: cls };
+    }
+
     function genelTabloCiz(veriler, dunkuVeriler, tabloId, tumVeri) {
       var table = document.getElementById(tabloId);
       if (!table) return;
@@ -1223,9 +1365,9 @@
           if (dolarTutar !== "0,00" && dolarTutar.indexOf("DOLAR") === -1) dolarTutar += " DOLAR";
           if (altinTutar !== "0,00" && altinTutar.indexOf("ALTIN") === -1) altinTutar += " ALTIN";
 
-          td1.innerHTML = '<div style="font-size: 15px; font-weight: 900; color: #1e3c72; line-height: 1.3;">' + tlTutar + '</div>' + 
-                          '<div style="font-size: 12px; font-weight: 800; color: #00897b; line-height: 1.3;">' + dolarTutar + '</div>' + 
-                          '<div style="font-size: 12px; font-weight: 800; color: #d84315; line-height: 1.3;">' + altinTutar + '</div>';
+          td1.innerHTML = '<div class="gt-tutar-tl">' + tlTutar + '</div>' + 
+                          '<div class="gt-tutar-usd">' + dolarTutar + '</div>' + 
+                          '<div class="gt-tutar-gr">' + altinTutar + '</div>';
           tr.appendChild(td1);
 
           var td2 = document.createElement('td');
@@ -1244,22 +1386,22 @@
           }
 
           if (!gercekDegisimBulundu && (d === 0 || b === d)) {
-              td2.innerHTML = '<span style="color:#888; font-size:13px; font-weight:bold;">Değişim Yok</span>';
+              td2.innerHTML = '<span class="gt-gun-yok">Değişim Yok</span>';
               td2.style.backgroundColor = "#ffffff";
           } else {
               var dGercek = b - farkTL; 
               var farkYuzde = dGercek !== 0 ? (farkTL / dGercek) * 100 : 0;
 
               if (Math.abs(farkTL) < 0.01) {
-                  td2.innerHTML = '<span style="color:#888; font-size:13px; font-weight:bold;">Değişim Yok</span>';
+                  td2.innerHTML = '<span class="gt-gun-yok">Değişim Yok</span>';
                   td2.style.backgroundColor = "#ffffff";
               } else {
                   var isaret = farkTL > 0 ? "▲ +" : "▼ ";
                   var strTL = Math.abs(farkTL).toLocaleString('tr-TR', {minimumFractionDigits: 0, maximumFractionDigits: 2});
                   var strYuzde = Math.abs(farkYuzde).toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
-                  td2.innerHTML = '<div style="font-size: 15px; font-weight: 900; margin-bottom: 2px;">' + isaret + strTL + ' TL</div>' +
-                                  '<div style="font-size: 13px; font-weight: 800;">' + isaret + '%' + strYuzde + '</div>';
+                  td2.innerHTML = '<div class="gt-gun-tl">' + isaret + strTL + ' TL</div>' +
+                                  '<div class="gt-gun-yuzde">' + isaret + '%' + strYuzde + '</div>';
 
                   if (farkTL > 0) {
                       td2.style.color = "#1b5e20"; td2.style.backgroundColor = "#e8f5e9";
@@ -1272,9 +1414,10 @@
           tr.appendChild(td2);
 
           var td4 = document.createElement('td');
+          td4.className = "gt-kz-val";
           var v4 = row[4] ? row[4].toString().trim() : "";
           if (v4 === "" || v4 === "-") { v4 = dunRow[4] || "0,00"; }
-          td4.innerText = v4; td4.style.fontSize = "16px"; td4.style.fontWeight = "900";
+          td4.innerText = v4;
           var bgClass4 = arkaPlanRenkSinifiAl(v4);
           if (v4 !== "0,00" && v4 !== "-") {
             if (bgClass4 === "bg-yesil-dolu") { td4.style.color = "#1b5e20"; td4.style.backgroundColor = "#e8f5e9"; }
@@ -1283,9 +1426,10 @@
           tr.appendChild(td4);
 
           var td5 = document.createElement('td');
+          td5.className = "gt-kzy-val";
           var v5 = row[5] ? row[5].toString().trim() : "";
           if (v5 === "" || v5 === "-") { v5 = dunRow[5] || "%0,00"; }
-          td5.innerText = v5; td5.style.fontSize = "16px"; td5.style.fontWeight = "900";
+          td5.innerText = v5;
           var bgClass5 = arkaPlanRenkSinifiAl(v5);
           if (v5 !== "%0,00" && v5 !== "-") {
             if (bgClass5 === "bg-yesil-dolu") { td5.style.color = "#1b5e20"; td5.style.backgroundColor = "#e8f5e9"; }
@@ -1305,13 +1449,25 @@
             grid.className = "genel-mini-grid";
 
             detayOgeler.forEach(function (item) {
+              var fmt = genelChipFormatla(item.deg, item.gun);
               var chip = document.createElement('div');
-              var dNum = parseSayi(item.deg);
-              var cls = dNum > 0 ? "genel-chip-up" : (dNum < 0 ? "genel-chip-down" : "genel-chip-flat");
-              chip.className = "genel-mini-chip " + cls;
-              var degTemiz = item.deg.replace(/%$/, '');
-              var degGoster = (degTemiz.indexOf('%') > -1 ? degTemiz : '%' + degTemiz);
-              chip.innerHTML = '<span class="genel-chip-kod">' + item.kod + '</span><span class="genel-chip-sag"><span class="genel-chip-yuzde">' + degGoster + '</span><span class="genel-chip-ayrac">|</span><span class="genel-chip-tl">' + item.gun + '</span></span>';
+              chip.className = "genel-mini-chip " + fmt.cls;
+
+              var kodEl = document.createElement('span');
+              kodEl.className = "genel-chip-kod";
+              kodEl.innerText = item.kod;
+
+              var yuzdeEl = document.createElement('span');
+              yuzdeEl.className = "genel-chip-yuzde";
+              yuzdeEl.innerText = fmt.degYazi;
+
+              var tlEl = document.createElement('span');
+              tlEl.className = "genel-chip-tl";
+              tlEl.innerText = fmt.gunYazi;
+
+              chip.appendChild(kodEl);
+              chip.appendChild(yuzdeEl);
+              chip.appendChild(tlEl);
               grid.appendChild(chip);
             });
 
