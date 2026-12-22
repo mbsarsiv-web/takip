@@ -717,7 +717,7 @@
           }).catch(function () { return null; });
         })
         .then(function () {
-          durumGoster('✔ ' + kod + ' kaydedildi, fon fiyatı ~1 dk içinde çekilecek.');
+          durumGoster('✔ ' + kod + ' kaydedildi, ING fiyatı ~1 dk içinde çekilecek.');
           if (btn) { btn.innerText = '✔ Kaydedildi'; }
           setTimeout(function () { verileriYukle(); }, 1500);
         })
@@ -1693,7 +1693,7 @@
               if (eskiLot <= 0.000001) gunlukKz = kz;
 
               var fTarih = (secilen && secilen.fiyat_tarihi) ? secilen.fiyat_tarihi : (secilen === jsonBilgi ? fonDosyaTarihi : '');
-              var fKaynak = (secilen && secilen.kaynak) ? secilen.kaynak : (sRef.fiyat > 0 ? 'GAS' : 'ISLEM');
+              var fKaynak = (secilen && secilen.kaynak) ? secilen.kaynak : (sRef.fiyat > 0 ? 'GAS-ING' : 'ISLEM');
               if (fKaynak) fonKaynakSet[fKaynak] = true;
               if (fTarih && (!fonEnYeniTarih || fTarih > fonEnYeniTarih)) fonEnYeniTarih = fTarih;
 
@@ -1776,10 +1776,10 @@
                 var parcalar = [];
                 if (fonEnYeniTarih) parcalar.push('Fiyat Tarihi: ' + isoTarihTr(fonEnYeniTarih));
                 if (kaynakList.length > 0) parcalar.push('Kaynak: ' + kaynakList.join(' + '));
-                if (fonVeriler && fonVeriler.son_guncelleme) parcalar.push('Son Güncelleme: ' + fonVeriler.son_guncelleme);
+                if (fonVeriler && fonVeriler.son_guncelleme) parcalar.push('Son Kontrol: ' + fonVeriler.son_guncelleme);
                 fonDurumBar.style.display = 'block';
                 fonDurumBar.className = eskiUyari ? 'durum-eski' : 'durum-guncel';
-                fonDurumBar.innerText = (eskiUyari ? '⚠️ Fon fiyatları bugünün tarihine henüz güncellenmedi — ' : '📅 ') + parcalar.join('  |  ');
+                fonDurumBar.innerText = (eskiUyari ? '⚠️ ING henüz bugünün fiyatlarını yayınlamadı — ' : '📅 ') + parcalar.join('  |  ');
               } else {
                 fonDurumBar.style.display = 'none';
               }
