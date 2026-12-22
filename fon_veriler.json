@@ -1,5 +1,5 @@
 {
-  "son_guncelleme": "22.12.2026 14:44",
+  "son_guncelleme": "22.12.2026 14:59",
   "sayfa_tarihi": "2026-12-22",
   "guncelleme_tarihi": "2026-12-22",
   "fonlar": {
@@ -11,7 +11,7 @@
       "onceki_fiyat": 0.847549,
       "degisim_yuzde": 3.1029474402069823,
       "fiyat_tarihi": "2026-12-22",
-      "kaynak": "TEFAS"
+      "kaynak": "ING"
     },
     "AIS": {
       "kod": "AIS",
@@ -21,7 +21,7 @@
       "onceki_fiyat": 0.121258,
       "degisim_yuzde": 0.10226129410018103,
       "fiyat_tarihi": "2026-12-22",
-      "kaynak": "TEFAS"
+      "kaynak": "ING"
     },
     "GGK": {
       "kod": "GGK",
@@ -31,7 +31,7 @@
       "onceki_fiyat": 12.639976,
       "degisim_yuzde": 0.05238933997975259,
       "fiyat_tarihi": "2026-12-22",
-      "kaynak": "TEFAS"
+      "kaynak": "ING"
     },
     "GPN": {
       "kod": "GPN",
@@ -41,7 +41,7 @@
       "onceki_fiyat": 1.569768,
       "degisim_yuzde": 0.10313625962563577,
       "fiyat_tarihi": "2026-12-22",
-      "kaynak": "TEFAS"
+      "kaynak": "ING"
     },
     "HRZ": {
       "kod": "HRZ",
@@ -51,7 +51,7 @@
       "onceki_fiyat": 1.287811,
       "degisim_yuzde": 2.118944472441986,
       "fiyat_tarihi": "2026-12-22",
-      "kaynak": "TEFAS"
+      "kaynak": "ING"
     },
     "IDH": {
       "kod": "IDH",
@@ -61,7 +61,7 @@
       "onceki_fiyat": 8.272711,
       "degisim_yuzde": 1.0717647455592338,
       "fiyat_tarihi": "2026-12-22",
-      "kaynak": "TEFAS"
+      "kaynak": "ING"
     },
     "KZL": {
       "kod": "KZL",
@@ -71,7 +71,7 @@
       "onceki_fiyat": 25.40543,
       "degisim_yuzde": 0.05950696366878727,
       "fiyat_tarihi": "2026-12-22",
-      "kaynak": "TEFAS"
+      "kaynak": "ING"
     },
     "MAC": {
       "kod": "MAC",
@@ -81,7 +81,7 @@
       "onceki_fiyat": 0.575016,
       "degisim_yuzde": -0.17651682735784213,
       "fiyat_tarihi": "2026-12-22",
-      "kaynak": "TEFAS"
+      "kaynak": "ING"
     },
     "MTH": {
       "kod": "MTH",
@@ -91,7 +91,7 @@
       "onceki_fiyat": 1.656155,
       "degisim_yuzde": 0.955284982383886,
       "fiyat_tarihi": "2026-12-22",
-      "kaynak": "TEFAS"
+      "kaynak": "ING"
     },
     "PPJ": {
       "kod": "PPJ",
@@ -101,7 +101,7 @@
       "onceki_fiyat": 2.094903,
       "degisim_yuzde": 0.10554187950468918,
       "fiyat_tarihi": "2026-12-22",
-      "kaynak": "TEFAS"
+      "kaynak": "ING"
     },
     "TUA": {
       "kod": "TUA",
@@ -111,7 +111,7 @@
       "onceki_fiyat": 1.306323,
       "degisim_yuzde": -0.05978613252617393,
       "fiyat_tarihi": "2026-12-22",
-      "kaynak": "TEFAS"
+      "kaynak": "ING"
     }
   }
 }
