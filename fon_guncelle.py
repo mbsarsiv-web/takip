@@ -9,9 +9,11 @@ BIST Takip - Fon Fiyat & Sözlük Güncelleyici (Sadece ING)
 3. Yalnızca ing.com.tr/tr/bilgi-destek/yatirim/fon-fiyatlari sayfasından
    hata korumalı ve tekrar denemeli olarak bugünkü ve önceki iş günü
    fiyatlarını çeker, arşivler ve fon_veriler.json üretir.
-4. Önceki fiyatı "farklı fiyata" göre değil, bir önceki tarihe göre alır;
+4. Her fonun kendi güncelleme tarih ve saatini (guncelleme_zamani) ayrı
+   ayrı saklar; fiyatı değişmeyen fonun saatini sonraki kontrollerde ezmez.
+5. Önceki fiyatı "farklı fiyata" göre değil, bir önceki tarihe göre alır;
    böylece fiyatı sabit kalan fonlarda %0,00 değişim kalıcı olur.
-5. ING verisi alınamazsa veya JSON dosyaları bozuksa sessizce üzerine
+6. ING verisi alınamazsa veya JSON dosyaları bozuksa sessizce üzerine
    yazmak yerine hata verip durur.
 """
 
@@ -394,7 +396,9 @@ def ing_seviyeler(hist: list[dict]) -> list[dict]:
     return sev
 
 
-def arsive_kaydet(hist: list[dict], tarih: str, fiyat: float, idx: int) -> list[dict]:
+def arsive_kaydet(
+    hist: list[dict], tarih: str, fiyat: float, idx: int, zaman: str = ""
+) -> list[dict]:
     if not tarih or fiyat <= 0:
         return hist
     guncellendi = False
@@ -402,12 +406,32 @@ def arsive_kaydet(hist: list[dict], tarih: str, fiyat: float, idx: int) -> list[
         if item.get("tarih") == tarih:
             item["fiyat"] = fiyat
             item["idx"] = idx
+            if zaman:
+                item["zaman"] = zaman
             guncellendi = True
             break
     if not guncellendi:
-        hist.append({"tarih": tarih, "fiyat": fiyat, "idx": idx})
+        kayit: dict = {"tarih": tarih, "fiyat": fiyat, "idx": idx}
+        if zaman:
+            kayit["zaman"] = zaman
+        hist.append(kayit)
     hist.sort(key=lambda x: (x.get("tarih", ""), x.get("idx", 0)))
     return hist[-60:]
+
+
+def kayit_zamani_bul(hist: list[dict], tarih: str) -> str:
+    eslesen = [x for x in hist if x.get("tarih") == tarih]
+    if eslesen:
+        son = max(eslesen, key=lambda x: x.get("idx", 0))
+        if son.get("zaman"):
+            return str(son["zaman"])
+        idx = son.get("idx")
+        if isinstance(idx, (int, float)) and 1_700_000_000 <= idx <= 2_500_000_000:
+            return datetime.fromtimestamp(idx, TZ).strftime("%d.%m.%Y %H:%M")
+    if tarih and re.match(r"^\d{4}-\d{2}-\d{2}$", tarih):
+        y, m, d = tarih.split("-")
+        return f"{d}.{m}.{y}"
+    return ""
 
 
 def onceki_fiyat_bul(hist: list[dict], tarih: str) -> float:
@@ -420,6 +444,7 @@ def onceki_fiyat_bul(hist: list[dict], tarih: str) -> float:
 def main() -> None:
     simdi = datetime.now(TZ)
     bugun_str = simdi.strftime("%Y-%m-%d")
+    simdi_zaman_str = simdi.strftime("%d.%m.%Y %H:%M")
 
     sozluk: dict[str, str] = load_json(SOZLUK_PATH, dict(VARSAYILAN_SOZLUK))
     arsiv: dict[str, list[dict]] = load_json(ARSIV_PATH, {})
@@ -531,12 +556,12 @@ def main() -> None:
             if not son_sev or abs(son_sev["fiyat"] - fiyat) > 1e-7:
                 fiyat_tarihi = sayfa_tarihi_str
                 sayac += 1
-                arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac)
+                arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac, zaman=simdi_zaman_str)
             elif yeni_gun_yayinlandi and son_kayit_tarihi < sayfa_tarihi_str:
                 # Diger fonlar guncellenmis ama bu fon gercekten sabit kalmis: yeni tarihle kaydet (%0 degisim)
                 fiyat_tarihi = sayfa_tarihi_str
                 sayac += 1
-                arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac)
+                arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac, zaman=simdi_zaman_str)
             else:
                 fiyat_tarihi = son_kayit_tarihi or (son_sev.get("tarih") if son_sev else sayfa_tarihi_str)
         elif son_sev:
@@ -547,6 +572,8 @@ def main() -> None:
         else:
             continue
 
+        guncelleme_zamani = kayit_zamani_bul(arsiv.get(kod, []), fiyat_tarihi)
+
         sonuclar[kod] = {
             "kod": kod,
             "uzun_ad": uzun_ad,
@@ -555,6 +582,7 @@ def main() -> None:
             "onceki_fiyat": 0.0,
             "degisim_yuzde": 0.0,
             "fiyat_tarihi": fiyat_tarihi,
+            "guncelleme_zamani": guncelleme_zamani,
             "kaynak": kaynak,
         }
 
@@ -608,7 +636,7 @@ def main() -> None:
 
     save_json(ARSIV_PATH, arsiv)
     cikti = {
-        "son_guncelleme": simdi.strftime("%d.%m.%Y %H:%M"),
+        "son_guncelleme": simdi_zaman_str,
         "sayfa_tarihi": en_yeni_tarih,
         "en_eski_tarih": en_eski_tarih,
         "guncelleme_tarihi": bugun_str,
