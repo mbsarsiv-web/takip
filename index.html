@@ -88,7 +88,7 @@
     .edit-input:disabled { background-color: #f0f0f0; border-color: #ccc; color: #888; }
     input[type=checkbox] { width: 14px; height: 14px; cursor: pointer; margin: 0; vertical-align: middle; }
     
-    /* HİSSE ALIMI - TEK KOMPAKT TABLO (8 sütun: SIRA, HİSSE, RSI, GÜN. ORT., ..., FİYAT, LOT, TUTAR) */
+    /* HİSSE ALIMI - TEK KOMPAKT TABLO */
     #hisse-alimi-tab { --ha-row: 24px; }
     #hisse-alimi-tab .table-container { overflow-x: auto !important; }
     #hisse-alimi-tab table { width: 100%; max-width: 760px; table-layout: fixed; margin: 4px auto; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.1); border-collapse: collapse; }
@@ -158,7 +158,7 @@
     .genel-tikla-satir:hover td:first-child { background-color: #eef3fb !important; }
     .genel-ok { display: inline-block; width: 14px; font-size: 10px; color: #21438b; }
     .genel-detay-row td { padding: 7px 12px !important; background-color: #f8fafd !important; text-align: left !important; }
-    .genel-mini-grid { display: grid; gap: 4px 7px; }
+    .genel-mini-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 7px; }
     .genel-mini-chip { display: flex; justify-content: space-between; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 5px; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; border: 1px solid rgba(0,0,0,0.07); }
     .genel-chip-kod { color: #1e3c72; text-align: left; flex-shrink: 0; }
     .genel-chip-sag { display: inline-flex; align-items: center; flex-shrink: 0; }
@@ -169,6 +169,7 @@
     .genel-chip-down { background: #ffebee; color: #b71c1c; }
     .genel-chip-flat { background: #f3f4f6; color: #555; }
 
+    /* KESİNTİSİZ KAYAN YAZI (GPU/CSS ANİMASYONLU - VERİ YENİLENİRKEN DURAKSAMAZ) */
     .ticker-wrap { 
         width: 85%; 
         min-width: 750px; 
@@ -194,16 +195,37 @@
         z-index: 2; 
         white-space: nowrap; 
         box-shadow: 2px 0 5px rgba(0,0,0,0.1); 
-    }
-    .ticker { 
-        display: inline-block; 
-        white-space: nowrap; 
         flex-shrink: 0;
-        will-change: transform;
-        transform: translate3d(100vw, 0, 0);
     }
-    .ticker:hover { 
+    .ticker-viewport {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        height: 100%;
+        display: flex;
+        align-items: center;
+    }
+    .ticker-track { 
+        display: inline-flex;
+        align-items: center;
+        white-space: nowrap;
+        width: max-content;
+        will-change: transform;
+        animation: tickerKay 60s linear infinite;
+    }
+    .ticker-wrap:hover .ticker-track { 
+        animation-play-state: paused;
         cursor: default; 
+    }
+    .ticker-copy {
+        display: inline-flex;
+        align-items: center;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    @keyframes tickerKay {
+        0% { transform: translate3d(0, 0, 0); }
+        100% { transform: translate3d(-50%, 0, 0); }
     }
     .ticker-item { 
         display: inline-block; 
@@ -212,7 +234,6 @@
         font-weight: 700; 
         border-right: 1px solid #ddd; 
     }
-    .ticker-item:last-child { border-right: none; }
     .t-up { color: #15803D; font-weight: 900;}
     .t-down { color: #DC2626; font-weight: 900;}
     .t-neutral { color: #555; font-weight: 900;}
@@ -313,14 +334,44 @@
       #hisse-alimi-tab table { min-width: 700px; max-width: none; }
       #hisse-alimi-tab .edit-input { font-size: 16px; height: 32px; min-height: 30px; }
 
-      /* Genel tablo: ekrana sığar */
-      #genel-tablo-table { width: 100% !important; min-width: 0; margin: 10px 0 12px 0; border-radius: 8px; }
+      /* Genel tablo: ekrana sığar, açılan hisseler/fonlar 2 sütun ve taşmadan yerleşir */
+      #genel-tablo-table { width: 100% !important; min-width: 0; margin: 10px 0 12px 0; border-radius: 8px; overflow: visible; }
       #genel-tablo-table th { padding: 10px 4px !important; font-size: 11px !important; letter-spacing: 0; }
       #genel-tablo-table td { padding: 8px 4px !important; font-size: 12px !important; }
       #genel-tablo-table td:first-child { padding-left: 8px !important; }
-      .ticker-wrap { width: 100%; min-width: 0; margin: 0 0 20px 0; height: 38px; }
+      #genel-tablo-table .genel-detay-row td,
+      #genel-tablo-table .genel-detay-row td:first-child {
+        padding: 6px 4px !important;
+        white-space: normal !important;
+        border-right: none !important;
+      }
+      .genel-mini-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 5px;
+        width: calc(100vw - 16px);
+        max-width: 100%;
+        position: sticky;
+        left: 3px;
+        box-sizing: border-box;
+      }
+      .genel-mini-chip {
+        font-size: 10.5px;
+        padding: 4px 6px;
+        gap: 4px;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+      .genel-chip-yuzde { width: auto; }
+      .genel-chip-ayrac { width: auto; padding: 0 2px; }
+      .genel-chip-tl { width: auto; }
+
+      .ticker-wrap { width: calc(100vw - 10px); max-width: 100%; min-width: 0; margin: 0 0 20px 0; height: 38px; position: sticky; left: 0; }
       .ticker-title { padding: 0 10px; font-size: 11px; }
       .ticker-item { font-size: 13px; padding: 0 14px; }
+    }
+
+    @media (max-width: 365px) {
+      .genel-mini-chip { font-size: 9.5px; padding: 3px 4px; gap: 2px; }
     }
 
     /* =====================================================================
@@ -333,7 +384,6 @@
     body.tv-mode .top-header { position: sticky; top: 0; z-index: 60; background: #ffffff; }
     body.tv-mode #maliyet-hisse-tab.active { height: calc(100vh - 110px); }
     body.tv-mode #mod-btn { opacity: 0.8; width: 40px; height: 40px; font-size: 20px; }
-    /* Uzaktan kumanda (D-pad) için belirgin odak çerçevesi */
     body.tv-mode button:focus, body.tv-mode select:focus, body.tv-mode input:focus, body.tv-mode .tab-button:focus {
       outline: 4px solid #ffb300 !important; outline-offset: 2px; position: relative; z-index: 5;
     }
@@ -407,7 +457,12 @@
             <table id="genel-tablo-table"></table>
             <div class="ticker-wrap" id="ticker-container" style="display:none;">
                  <div class="ticker-title">CANLI PİYASA & PORTFÖY</div>
-                 <div class="ticker" id="ticker-content"></div>
+                 <div class="ticker-viewport">
+                     <div class="ticker-track" id="ticker-track">
+                         <div class="ticker-copy" id="ticker-copy-1"></div>
+                         <div class="ticker-copy" id="ticker-copy-2" aria-hidden="true"></div>
+                     </div>
+                 </div>
             </div>
         </div>
     </div>
@@ -424,12 +479,16 @@
     let sonBasariliYuklemeZamani = 0;
 
     /* ===== V16: HÜCRE YAZMA KUYRUĞU / İSTEK SIRALAMA DEĞİŞKENLERİ ===== */
-    var yazmaKuyrugu = [];        // Gönderilmeyi bekleyen hücre yazmaları (sırayla gider)
-    var yazmaAktif = false;       // Şu an sunucuya bir yazma isteği gidiyor mu?
-    var sonYazmaZamani = 0;       // Son yazmanın bittiği an (ms)
-    var veriIstekNo = 0;          // Her veriGetir isteğine artan numara
-    var sonUygulananIstekNo = 0;  // Ekrana uygulanmış en yeni isteğin numarası
+    var yazmaKuyrugu = [];
+    var yazmaAktif = false;
+    var sonYazmaZamani = 0;
+    var veriIstekNo = 0;
+    var sonUygulananIstekNo = 0;
     var yenidenYuklemeZamanlayici = null;
+
+    /* ===== KAYAN YAZI SÜRE DURUMU (GPU ANİMASYONU) ===== */
+    var tickerSureOlculdu = false;
+    var tickerMevcutSure = 0;
 
     /* ===== HİSSE ALIMI İÇİN ANASAYFA RSI / GÜN. ORT. HARİTASI ===== */
     window.anasayfaHisseHaritasi = {};
@@ -519,6 +578,8 @@
       var acik = !document.body.classList.contains("tv-mode");
       try { localStorage.setItem("pusu_tv", acik ? "1" : "0"); } catch (e) { }
       tvModuUygula(acik);
+      tickerSureOlculdu = false;
+      tickerSureAyarla();
     }
 
     function yenilemeDongusuBaslat() {
@@ -549,6 +610,9 @@
       tb = document.getElementsByClassName("tab-button"); for (i = 0; i < tb.length; i++) tb[i].classList.remove("active");
       document.getElementById(tabId).classList.add("active"); evt.currentTarget.classList.add("active");
       try { evt.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) { }
+      if (tabId === 'genel-tablo-tab' && !tickerSureOlculdu) {
+        requestAnimationFrame(tickerSureAyarla);
+      }
     }
 
     function arkaPlanRenkSinifiAl(deger) {
@@ -615,7 +679,6 @@
       var anahtar = sekmeAdi + "|" + satir + "|" + sutun;
       var degerMetni = (deger === null || deger === undefined) ? "" : String(deger);
 
-      // Aynı hücre için henüz gönderilmemiş bir kayıt varsa, sadece değerini güncelle (son değer kazanır)
       for (var i = 0; i < yazmaKuyrugu.length; i++) {
         if (yazmaKuyrugu[i].anahtar === anahtar && !yazmaKuyrugu[i].gonderiliyor) {
           yazmaKuyrugu[i].deger = degerMetni;
@@ -662,7 +725,6 @@
         if (yazmaKuyrugu.length > 0) {
           yazmaIsle();
         } else {
-          // Kuyruk boşaldı: sunucudaki GERÇEK değerleri hemen çekip ekrana yansıt
           verileriYukle(true);
         }
       }).catch(function (err) {
@@ -926,7 +988,6 @@
 
       if (!hisseAlimiVerisi || !hisseAlimiVerisi.basliklar || hisseAlimiVerisi.basliklar.length === 0) return;
 
-      // Başlıklar: orijinal sütunlar + HİSSE sütunundan hemen sonra RSI ve GÜN. ORT.
       var trH = document.createElement('tr');
       hisseAlimiVerisi.basliklar.forEach(function (baslik, bi) {
         var th = document.createElement('th');
@@ -937,7 +998,6 @@
           var thG = document.createElement('th'); thG.innerText = "GÜN. ORT."; trH.appendChild(thG);
         }
       });
-      // Tek sütunlu/boş başlık gibi uç durumlarda yine de ekle
       if (hisseAlimiVerisi.basliklar.length < 2) {
         var thR2 = document.createElement('th'); thR2.innerText = "RSI"; trH.appendChild(thR2);
         var thG2 = document.createElement('th'); thG2.innerText = "GÜN. ORT."; trH.appendChild(thG2);
@@ -948,7 +1008,7 @@
         hisseAlimiVerisi.satirlar.forEach(function (row) {
           var tr = document.createElement('tr');
           var rIdx = row[row.length - 1];
-          var fiyatSayi = parseSayi(row[3]);   // FİYAT sütunu
+          var fiyatSayi = parseSayi(row[3]);
           var tutarHucresi = null;
           var rsiHucresi = null, gunHucresi = null;
 
@@ -957,7 +1017,6 @@
             var val = row[i];
 
             if (i === 1) {
-              // RSI / GÜN. ORT. hücreleri önce oluşturulur ki dropdown seçiminde anında güncellenebilsin
               var tdRsi = document.createElement('td');
               var tdGun = document.createElement('td');
               rsiHucresi = tdRsi; gunHucresi = tdGun;
@@ -974,7 +1033,6 @@
               continue;
 
             } else if (i === 4) {
-              // ALINACAK LOT: kayıt kuyruğa alınır, toplam anında hesaplanır
               var inp = document.createElement('input');
               inp.type = 'number';
               inp.step = 'any';
@@ -1001,17 +1059,17 @@
                 function kaydet() {
                   if (girdi._zamanlayici) { clearTimeout(girdi._zamanlayici); girdi._zamanlayici = null; }
                   var yeniDeger = (girdi.value || "").toString().replace(',', '.').trim();
-                  if (yeniDeger === girdi._sonGonderilen) return;   // değişmediyse tekrar gönderme
+                  if (yeniDeger === girdi._sonGonderilen) return;
                   girdi._sonGonderilen = yeniDeger;
                   uzakHucreGuncelle("HİSSE ALIMI", satirNo, 5, yeniDeger);
                 }
 
                 girdi.addEventListener('input', function () {
-                  anlikHesapla();                                   // ekranda ANINDA güncelle
+                  anlikHesapla();
                   if (girdi._zamanlayici) clearTimeout(girdi._zamanlayici);
-                  girdi._zamanlayici = setTimeout(kaydet, 700);     // yazmayı bırakınca otomatik kaydet
+                  girdi._zamanlayici = setTimeout(kaydet, 700);
                 });
-                girdi.addEventListener('change', kaydet);           // odaktan çıkınca hemen kaydet
+                girdi.addEventListener('change', kaydet);
                 girdi.addEventListener('blur', kaydet);
                 girdi.addEventListener('keydown', function (ev) {
                   if (ev.key === 'Enter') { kaydet(); girdi.blur(); }
@@ -1021,7 +1079,6 @@
               td.appendChild(inp);
 
             } else if (i === 5) {
-              // TOPLAM TUTAR: sunucu değeri gösterilir, lot değişince tarayıcıda anında yeniden hesaplanır
               td.innerText = val;
               td.setAttribute('data-tutar-hucre', '1');
               td.setAttribute('data-tutar', parseSayi(val));
@@ -1041,7 +1098,6 @@
         var tTr = document.createElement('tr');
         tTr.className = "ha-toplam-satiri";
         var tTdL = document.createElement('td');
-        // 2 yeni sütun eklendiği için: (orijinal sütun sayısı - 1) + 2
         tTdL.colSpan = hisseAlimiVerisi.basliklar.length + 1;
         tTdL.style.textAlign = "right";
         tTdL.style.fontWeight = "900";
@@ -1112,10 +1168,6 @@
       var thead = document.createElement('thead');
       var tbody = document.createElement('tbody');
 
-      /* GÜNLÜK DEĞİŞİM KAYNAĞI:
-         Önce Hisseler / Fonlar sekmesinde görünen "toplam" satırındaki günlük değer okunur.
-         Böylece Genel Tablo ile ilgili sekme HER ZAMAN aynı sayıyı gösterir.
-         Yalnızca o satır okunamazsa sunucunun genelGunluk değeri yedek olarak kullanılır. */
       var hisseFark = null, fonFark = null;
       if (tumVeri) {
         var gg = tumVeri.genelGunluk || {};
@@ -1251,7 +1303,6 @@
 
             var grid = document.createElement('div');
             grid.className = "genel-mini-grid";
-            grid.style.gridTemplateColumns = "repeat(4, minmax(0, 1fr))";
 
             detayOgeler.forEach(function (item) {
               var chip = document.createElement('div');
@@ -1283,10 +1334,50 @@
       table.appendChild(tbody);
     }
 
+    function tickerSureAyarla() {
+      var track = document.getElementById('ticker-track');
+      var copy1 = document.getElementById('ticker-copy-1');
+      if (!track || !copy1) return;
+      var gen = copy1.offsetWidth;
+      var hiz = document.body.classList.contains('tv-mode') ? 45 : 65;
+      if (gen > 0) {
+        var sure = Math.max(18, Math.round(gen / hiz));
+        if (!tickerMevcutSure || Math.abs(sure - tickerMevcutSure) >= 3) {
+          track.style.animationDuration = sure + 's';
+          tickerMevcutSure = sure;
+        }
+        tickerSureOlculdu = true;
+      } else if (!tickerMevcutSure && copy1.children.length > 0) {
+        var tahmini = Math.max(25, Math.round(copy1.children.length * 3.5));
+        track.style.animationDuration = tahmini + 's';
+        tickerMevcutSure = tahmini;
+      }
+    }
+
+    function tickerKopyaGuncelle(kopyaEl, ogeler) {
+      if (!kopyaEl) return false;
+      var mevcut = kopyaEl.children;
+      if (mevcut.length === ogeler.length) {
+        for (var i = 0; i < ogeler.length; i++) {
+          if (mevcut[i].innerHTML !== ogeler[i]) {
+            mevcut[i].innerHTML = ogeler[i];
+          }
+        }
+        return false;
+      }
+      var html = '';
+      for (var j = 0; j < ogeler.length; j++) {
+        html += '<span class="ticker-item">' + ogeler[j] + '</span>';
+      }
+      kopyaEl.innerHTML = html;
+      return true;
+    }
+
     function tickerOlustur(data) {
-       var tickerContent = document.getElementById('ticker-content');
+       var copy1 = document.getElementById('ticker-copy-1');
+       var copy2 = document.getElementById('ticker-copy-2');
        var tickerContainer = document.getElementById('ticker-container');
-       if(!tickerContent || !data) return;
+       if(!copy1 || !copy2 || !data) return;
 
        var rsiLookup = data.tvRsiMap || {};
        if (data.anasayfa && data.anasayfa.satirlar) {
@@ -1300,7 +1391,7 @@
            });
        }
 
-       var html = "";
+       var ogeler = [];
 
        if(data.makroVeriler && data.makroVeriler.length > 0) {
          data.makroVeriler.forEach(function(m) {
@@ -1310,7 +1401,7 @@
             var renkClass = degisimYuzde > 0 ? 't-up' : (degisimYuzde < 0 ? 't-down' : 't-neutral');
             var isaret = degisimYuzde > 0 ? '+' : '';
             var ek = (m.ad === "BIST 100" || m.ad === "BIST 30") ? "" : "₺"; 
-            html += '<span class="ticker-item">' + m.ad + ' <span style="color:#333;">' + fiyatFormatted + ek + '</span> <span class="' + renkClass + '">(' + ok + ' %' + isaret + Math.abs(degisimYuzde).toFixed(2) + ')</span></span>';
+            ogeler.push(m.ad + ' <span style="color:#333;">' + fiyatFormatted + ek + '</span> <span class="' + renkClass + '">(' + ok + ' %' + isaret + Math.abs(degisimYuzde).toFixed(2) + ')</span>');
          });
        }
 
@@ -1333,7 +1424,7 @@
                    var ok = dVal > 0 ? '▲' : (dVal < 0 ? '▼' : '-');
                    var renkClass = dVal > 0 ? 't-up' : (dVal < 0 ? 't-down' : 't-neutral');
                    var isaret = dVal > 0 ? '+' : '';
-                   html += '<span class="ticker-item">' + ad + ' <span style="color:#333;">' + fiyat + '</span> <span class="' + renkClass + '">(' + ok + ' %' + isaret + Math.abs(dVal).toFixed(2) + ')</span></span>';
+                   ogeler.push(ad + ' <span style="color:#333;">' + fiyat + '</span> <span class="' + renkClass + '">(' + ok + ' %' + isaret + Math.abs(dVal).toFixed(2) + ')</span>');
                 }
              }
           });
@@ -1370,64 +1461,21 @@
                        rsiHtml = ' <span style="font-size:10.5px; background-color:' + rsiRenk + '; color:' + rsiMetinRenk + '; padding:2px 6px; border-radius:12px; margin-left:4px; font-weight:800; border: 1px solid ' + rsiMetinRenk + '40;">RSI: ' + rsiDegeri + '</span>';
                    }
 
-                   html += '<span class="ticker-item">' + ad + ' <span style="color:#333;">' + fiyat + '</span> <span class="' + renkClass + '">(' + ok + ' %' + isaret + Math.abs(dVal).toFixed(2) + ')</span>' + rsiHtml + '</span>';
+                   ogeler.push(ad + ' <span style="color:#333;">' + fiyat + '</span> <span class="' + renkClass + '">(' + ok + ' %' + isaret + Math.abs(dVal).toFixed(2) + ')</span>' + rsiHtml);
                 }
              }
           });
        }
 
-       if (tickerContent.innerHTML !== html) {
-           var gecici = document.createElement('div');
-           gecici.innerHTML = html;
-           var yeniOgeler = gecici.children;
-           var mevcutOgeler = tickerContent.children;
-           if (mevcutOgeler.length > 0 && mevcutOgeler.length === yeniOgeler.length) {
-               // Öğe sayısı aynı: yalnızca değişen öğeleri yerinde güncelle (akış kesilmez)
-               for (var ti = 0; ti < yeniOgeler.length; ti++) {
-                   if (mevcutOgeler[ti].innerHTML !== yeniOgeler[ti].innerHTML) {
-                       mevcutOgeler[ti].innerHTML = yeniOgeler[ti].innerHTML;
-                   }
-               }
-           } else {
-               tickerContent.innerHTML = html;
-           }
+       if (ogeler.length === 0) return;
+
+       var yapiDegisti1 = tickerKopyaGuncelle(copy1, ogeler);
+       var yapiDegisti2 = tickerKopyaGuncelle(copy2, ogeler);
+       tickerContainer.style.display = "flex";
+
+       if (yapiDegisti1 || yapiDegisti2 || !tickerSureOlculdu) {
+           tickerSureAyarla();
        }
-       if(html.length > 0) tickerContainer.style.display = "flex";
-    }
-
-    /* ===== KESİNTİSİZ KAYAN YAZI (veri yenilense de konum korunur) ===== */
-    var tickerKonum = null;
-    var tickerSonZaman = 0;
-    var tickerDurdur = false;
-
-    function tickerAkisBaslat() {
-      var wrap = document.getElementById('ticker-container');
-      var tick = document.getElementById('ticker-content');
-      if (!wrap || !tick) return;
-      wrap.addEventListener('mouseenter', function() { tickerDurdur = true; });
-      wrap.addEventListener('mouseleave', function() { tickerDurdur = false; });
-
-      function kare(zaman) {
-        var wGen = wrap.clientWidth;
-        var tGen = tick.offsetWidth;
-        // Sekme gizliyse ya da içerik yoksa konumu bozmadan bekle
-        if (wGen === 0 || tGen === 0) {
-          tickerSonZaman = zaman;
-          requestAnimationFrame(kare);
-          return;
-        }
-        if (tickerKonum === null) tickerKonum = wGen;
-        var dt = (zaman - tickerSonZaman) / 1000;
-        tickerSonZaman = zaman;
-        if (dt > 0.1) dt = 0.1;
-        if (dt < 0) dt = 0;
-        var hiz = document.body.classList.contains('tv-mode') ? 45 : 65; // px/sn
-        if (!tickerDurdur) tickerKonum -= hiz * dt;
-        if (tickerKonum < -tGen) tickerKonum = wGen;
-        tick.style.transform = 'translate3d(' + tickerKonum.toFixed(1) + 'px,0,0)';
-        requestAnimationFrame(kare);
-      }
-      requestAnimationFrame(kare);
     }
 
     /* ===================== V16: VERİLERİ YÜKLE ===================== */
@@ -1951,7 +1999,6 @@
 
           window.tümHisseler = (data.acilirListe && data.acilirListe.length > 0) ? data.acilirListe : [];
 
-          // Hisse Alımı sekmesinin RSI / GÜN. ORT. verisi için Anasayfa haritasını güncelle
           anasayfaHaritasiOlustur(data.anasayfa);
 
           var aktifEleman = document.activeElement; 
@@ -2146,7 +2193,6 @@
 
     window.onload = function() {
       tvModuUygula(tvModuAlgila());
-      tickerAkisBaslat();
       if(!API_SIFRE) { document.getElementById("login-screen").style.display = "flex"; document.getElementById("main-app").style.display = "none"; } 
       else {
         document.getElementById("login-screen").style.display = "none";
