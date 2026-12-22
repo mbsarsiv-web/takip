@@ -203,7 +203,7 @@
     .genel-chip-down { background: #ffebee; color: #b71c1c; }
     .genel-chip-flat { background: #f3f4f6; color: #555; }
 
-    /* KESİNTİSİZ KAYAN YAZI (GPU/CSS ANİMASYONLU - TABLO İLE AYNI HİZADA) */
+    /* KESİNTİSİZ KAYAN YAZI (WEB ANIMATIONS API - VERİ YENİLENİRKEN KONUMUNU KORUR) */
     .ticker-wrap { 
         width: 92%; 
         min-width: 750px; 
@@ -246,21 +246,12 @@
         white-space: nowrap;
         width: max-content;
         will-change: transform;
-        animation: tickerKay 60s linear infinite;
-    }
-    .ticker-wrap:hover .ticker-track { 
-        animation-play-state: paused;
-        cursor: default; 
     }
     .ticker-copy {
         display: inline-flex;
         align-items: center;
         white-space: nowrap;
         flex-shrink: 0;
-    }
-    @keyframes tickerKay {
-        0% { transform: translate3d(0, 0, 0); }
-        100% { transform: translate3d(-50%, 0, 0); }
     }
     .ticker-item { 
         display: inline-block; 
@@ -598,7 +589,7 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbzt08Trm3ItUIceFbWZ5K7HuA6GMM5oCqTTE_s7iyoaTzDqNAKkCZfQSi6Ws7jtOmuCcA/exec";
-    const YENILEME_ARALIGI_MS = 60000;
+    const YENILEME_ARALIGI_MS = 30000;
     let API_SIFRE = sessionStorage.getItem("pusu_sifre") || "";
     let yenilemeZamanlayici = null;
     let sonBasariliYuklemeZamani = 0;
@@ -611,9 +602,12 @@
     var sonUygulananIstekNo = 0;
     var yenidenYuklemeZamanlayici = null;
 
-    /* ===== KAYAN YAZI SÜRE DURUMU (GPU ANİMASYONU) ===== */
-    var tickerSureOlculdu = false;
-    var tickerMevcutSure = 0;
+    /* ===== KAYAN YAZI & 30 SN YENİLEME DEĞİŞKENLERİ ===== */
+    var tickerAnim = null;
+    var tickerGenislik = 0;
+    var tickerHiz = 0;
+    var tickerDurduruldu = false;
+    var sonIstekBaslangic = 0;
 
     /* ===== HİSSE ALIMI İÇİN ANASAYFA RSI / GÜN. ORT. HARİTASI ===== */
     window.anasayfaHisseHaritasi = {};
@@ -703,15 +697,16 @@
       var acik = !document.body.classList.contains("tv-mode");
       try { localStorage.setItem("pusu_tv", acik ? "1" : "0"); } catch (e) { }
       tvModuUygula(acik);
-      tickerSureOlculdu = false;
-      tickerSureAyarla();
+      requestAnimationFrame(tickerSureAyarla);
     }
 
     function yenilemeDongusuBaslat() {
       if (yenilemeZamanlayici) clearInterval(yenilemeZamanlayici);
       yenilemeZamanlayici = setInterval(function () {
-        if (!document.hidden) verileriYukle();
-      }, YENILEME_ARALIGI_MS);
+        if (!document.hidden && Date.now() - sonIstekBaslangic >= YENILEME_ARALIGI_MS) {
+          verileriYukle();
+        }
+      }, 1000);
     }
 
     function girisYap() {
@@ -735,9 +730,7 @@
       tb = document.getElementsByClassName("tab-button"); for (i = 0; i < tb.length; i++) tb[i].classList.remove("active");
       document.getElementById(tabId).classList.add("active"); evt.currentTarget.classList.add("active");
       try { evt.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) { }
-      if (tabId === 'genel-tablo-tab' && !tickerSureOlculdu) {
-        requestAnimationFrame(tickerSureAyarla);
-      }
+      if (tabId === 'genel-tablo-tab') requestAnimationFrame(tickerSureAyarla);
     }
 
     function arkaPlanRenkSinifiAl(deger) {
@@ -1493,21 +1486,31 @@
     function tickerSureAyarla() {
       var track = document.getElementById('ticker-track');
       var copy1 = document.getElementById('ticker-copy-1');
-      if (!track || !copy1) return;
+      if (!track || !copy1 || !track.animate) return;
+
       var gen = copy1.offsetWidth;
+      if (!(gen > 0)) return; // sekme gizliyken ölçülemez
       var hiz = document.body.classList.contains('tv-mode') ? 45 : 65;
-      if (gen > 0) {
-        var sure = Math.max(18, Math.round(gen / hiz));
-        if (!tickerMevcutSure || Math.abs(sure - tickerMevcutSure) >= 3) {
-          track.style.animationDuration = sure + 's';
-          tickerMevcutSure = sure;
-        }
-        tickerSureOlculdu = true;
-      } else if (!tickerMevcutSure && copy1.children.length > 0) {
-        var tahmini = Math.max(25, Math.round(copy1.children.length * 3.5));
-        track.style.animationDuration = tahmini + 's';
-        tickerMevcutSure = tahmini;
+      if (tickerAnim && gen === tickerGenislik && hiz === tickerHiz) return; // animasyona dokunma
+
+      // Ekrandaki piksel konumunu sakla
+      var konum = 0;
+      if (tickerAnim) {
+        var eskiSure = Math.max(18, tickerGenislik / tickerHiz) * 1000;
+        konum = (((tickerAnim.currentTime || 0) % eskiSure) / eskiSure) * tickerGenislik;
+        tickerAnim.cancel();
       }
+
+      var sure = Math.max(18, gen / hiz) * 1000;
+      tickerAnim = track.animate(
+        [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(-50%, 0, 0)' }],
+        { duration: sure, iterations: Infinity, easing: 'linear' }
+      );
+      tickerAnim.currentTime = ((konum % gen) / gen) * sure;
+      if (tickerDurduruldu) tickerAnim.pause();
+
+      tickerGenislik = gen;
+      tickerHiz = hiz;
     }
 
     function tickerKopyaGuncelle(kopyaEl, ogeler) {
@@ -1625,13 +1628,10 @@
 
        if (ogeler.length === 0) return;
 
-       var yapiDegisti1 = tickerKopyaGuncelle(copy1, ogeler);
-       var yapiDegisti2 = tickerKopyaGuncelle(copy2, ogeler);
+       tickerKopyaGuncelle(copy1, ogeler);
+       tickerKopyaGuncelle(copy2, ogeler);
        tickerContainer.style.display = "flex";
-
-       if (yapiDegisti1 || yapiDegisti2 || !tickerSureOlculdu) {
-           tickerSureAyarla();
-       }
+       requestAnimationFrame(tickerSureAyarla);
     }
 
     /* ===================== V16: VERİLERİ YÜKLE ===================== */
@@ -2293,6 +2293,7 @@
       if (veriYukleniyorBaslangic > 0 && (Date.now() - veriYukleniyorBaslangic) < 45000) return;
 
       veriYukleniyorBaslangic = Date.now();
+      sonIstekBaslangic = Date.now();
       var istekNo = ++veriIstekNo;
       var baslangic = Date.now();
 
@@ -2346,6 +2347,22 @@
         }
       }
     });
+
+    (function () {
+      var kutu = document.getElementById('ticker-container');
+      if (kutu) {
+        kutu.addEventListener('pointerenter', function (e) {
+          if (e.pointerType !== 'mouse') return; // dokunmada takılı kalmasın
+          tickerDurduruldu = true;
+          if (tickerAnim) tickerAnim.pause();
+        });
+        kutu.addEventListener('pointerleave', function () {
+          tickerDurduruldu = false;
+          if (tickerAnim) tickerAnim.play();
+        });
+      }
+      window.addEventListener('resize', tickerSureAyarla);
+    })();
 
     window.onload = function() {
       tvModuUygula(tvModuAlgila());
