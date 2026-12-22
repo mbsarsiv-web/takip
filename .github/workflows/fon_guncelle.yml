@@ -2,8 +2,8 @@ name: Fon Fiyatları Güncelle
 
 on:
   schedule:
-    - cron: '43 5,6,7,8,9,10 * * 1-5'    # TR 08:43, 09:43, 10:43, 11:43, 12:43, 13:43
-    - cron: '13 5,6,7,8,9,10,11 * * 1-5' # TR 08:13, 09:13, 10:13, 11:13, 12:13, 13:13, 14:13
+    - cron: '13 5,6,7,8,9,10,11,12,13,14,15 * * 1-5' # TR 08:13 - 18:13
+    - cron: '43 5,6,7,8,9,10,11,12,13,14,15 * * 1-5' # TR 08:43 - 18:43
   workflow_dispatch:
   push:
     paths:
@@ -29,6 +29,9 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Bağımlılıkları Kur
+        run: pip install --quiet pytefas || echo "pytefas kurulamadi, yedek kaynak kullanilacak"
+
       - name: Fon Fiyatlarını Çek ve Hesapla
         run: python fon_guncelle.py
 
@@ -39,4 +42,5 @@ jobs:
           git add -f fon_sozluk.json fon_arsiv.json fon_veriler.json
           git diff --staged --quiet && echo "Değişiklik yok" && exit 0
           git commit -m "Fon fiyatları güncellendi"
+          git pull --rebase origin main
           git push
