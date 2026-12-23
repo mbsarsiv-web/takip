@@ -590,7 +590,8 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbzt08Trm3ItUIceFbWZ5K7HuA6GMM5oCqTTE_s7iyoaTzDqNAKkCZfQSi6Ws7jtOmuCcA/exec";
     const YENILEME_ARALIGI_MS = 30000;
-    let API_SIFRE = sessionStorage.getItem("pusu_sifre") || "";
+    let API_SIFRE = "";
+    try { API_SIFRE = localStorage.getItem("pusu_sifre") || ""; } catch (e) {}
     let yenilemeZamanlayici = null;
     let sonBasariliYuklemeZamani = 0;
 
@@ -709,13 +710,25 @@
       }, 1000);
     }
 
+    function onbellektenGoster() {
+      try {
+        if (localStorage.getItem("pusu_onay") !== API_SIFRE) return;
+        var kayit = JSON.parse(localStorage.getItem('pusu_son_islenmis') || 'null');
+        if (kayit && kayit.veri) {
+          window.fonDetayHarita = kayit.fon || {};
+          verileriEkranaUygula(kayit.veri, true);
+        }
+      } catch (eC) {}
+    }
+
     function girisYap() {
       const val = document.getElementById("sifre-input").value;
       if(!val) return;
       API_SIFRE = val;
-      sessionStorage.setItem("pusu_sifre", API_SIFRE);
+      try { localStorage.setItem("pusu_sifre", API_SIFRE); } catch (e) {}
       document.getElementById("login-screen").style.display = "none";
       document.getElementById("main-app").style.display = "block";
+      onbellektenGoster();
       verileriYukle(true);
       yenilemeDongusuBaslat();
     }
@@ -829,7 +842,8 @@
           var hata = (data && data.hata) ? data.hata : "Bilinmeyen hata";
           if (hata.indexOf("Yetkisiz") > -1) {
             alert("Şifre Hatalı! Lütfen tekrar giriş yapın.");
-            sessionStorage.removeItem("pusu_sifre"); location.reload();
+            try { localStorage.removeItem("pusu_sifre"); localStorage.removeItem("pusu_onay"); } catch (e) {}
+            location.reload();
             return;
           }
           alert("⚠️ Kaydedilemedi: " + hata);
@@ -1661,22 +1675,30 @@
       return '';
     }
 
-    function alsatPortfoyUygula(data) {
+    function jsonAl(url) {
+      return fetch(url + '?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .catch(function () { return null; });
+    }
+
+    function hariciVerileriAl() {
+      return Promise.all([
+        jsonAl('https://mbsarsiv-web.github.io/alsat/veriler.json'),
+        jsonAl('https://mbsarsiv-web.github.io/takip/fon_veriler.json')
+      ]);
+    }
+
+    function alsatPortfoyUygula(data, hariciSoz) {
       var alsatYuklendi = false;
       var fonJsonYuklendi = false;
       if (data) data._uyarilar = [];
 
-      return Promise.all([
-        fetch('https://mbsarsiv-web.github.io/alsat/veriler.json?t=' + Date.now(), { cache: 'no-store' })
-          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); alsatYuklendi = true; return r.json(); })
-          .catch(function () { return null; }),
-        fetch('https://mbsarsiv-web.github.io/takip/fon_veriler.json?t=' + Date.now(), { cache: 'no-store' })
-          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); fonJsonYuklendi = true; return r.json(); })
-          .catch(function () { return null; })
-      ])
+      return (hariciSoz || hariciVerileriAl())
         .then(function (sonuclar) {
           var json = sonuclar[0];
           var fonVeriler = sonuclar[1];
+          alsatYuklendi = (json !== null);
+          fonJsonYuklendi = (fonVeriler !== null);
           var allData = Array.isArray(json) ? json : (json && Array.isArray(json.islemler) ? json.islemler : null);
           var guncelFiyatlar = (json && json.guncel_fiyatlar) ? json.guncel_fiyatlar : {};
           if (!alsatYuklendi || !allData || !data || !data.maliyetHisse) {
@@ -2150,9 +2172,17 @@
 
     var veriYukleniyorBaslangic = 0;
 
-    function verileriEkranaUygula(hamVeri, onbellektenMi) {
-      return alsatPortfoyUygula(hamVeri).then(function (data) {
+    function verileriEkranaUygula(hamVeri, onbellektenMi, hariciSoz) {
+      var hazirlik = onbellektenMi ? Promise.resolve(hamVeri) : alsatPortfoyUygula(hamVeri, hariciSoz);
+      return hazirlik.then(function (data) {
           if (onbellektenMi && sonBasariliYuklemeZamani) return;
+
+          if (!onbellektenMi) {
+            try {
+              localStorage.setItem('pusu_son_islenmis', JSON.stringify({ veri: data, fon: window.fonDetayHarita || {} }));
+              localStorage.removeItem('pusu_son_veri');
+            } catch (eLs) {}
+          }
 
           document.getElementById('loading').style.display = 'none';
 
@@ -2302,6 +2332,7 @@
 
       var cacheBuster = "&t=" + new Date().getTime();
       var fetchUrl = API_URL + "?islem=veriGetir&sifre=" + encodeURIComponent(API_SIFRE) + cacheBuster;
+      var hariciSoz = hariciVerileriAl();
 
       fetch(fetchUrl, { cache: 'no-store' })
         .then(function (response) {
@@ -2324,7 +2355,7 @@
           if (!result || !result.basari) {
             var hataMesaji = (result && result.hata) ? result.hata : 'Sunucu geçersiz yanıt döndürdü.';
             if (hataMesaji.indexOf("Yetkisiz") > -1) {
-              sessionStorage.removeItem("pusu_sifre");
+              try { localStorage.removeItem("pusu_sifre"); localStorage.removeItem("pusu_onay"); } catch (e) {}
               alert(hataMesaji);
               location.reload();
               return;
@@ -2333,9 +2364,8 @@
             if (!sonBasariliYuklemeZamani) durumGoster('Sunucu Hatası');
             return;
           }
-          sessionStorage.setItem("pusu_onay", API_SIFRE);
-          try { localStorage.setItem('pusu_son_veri', JSON.stringify(result.veri)); } catch (eLs) {}
-          return verileriEkranaUygula(result.veri, false);
+          try { localStorage.setItem("pusu_onay", API_SIFRE); } catch (e) {}
+          return verileriEkranaUygula(result.veri, false, hariciSoz);
         }).catch(function (error) {
           veriYukleniyorBaslangic = 0;
           console.error("Veri hatası", error);
@@ -2374,10 +2404,7 @@
       else {
         document.getElementById("login-screen").style.display = "none";
         document.getElementById("main-app").style.display = "block";
-        try {
-          var onbellek = localStorage.getItem('pusu_son_veri');
-          if (onbellek && sessionStorage.getItem("pusu_onay") === API_SIFRE) { verileriEkranaUygula(JSON.parse(onbellek), true); }
-        } catch (eC) {}
+        onbellektenGoster();
         verileriYukle(true);
         yenilemeDongusuBaslat();
       }
