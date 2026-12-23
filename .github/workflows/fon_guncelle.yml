@@ -8,7 +8,8 @@ on:
     - cron: '47 7 * * 1-5'                     # TR 10:47
     - cron: '2,17,32,47 8,9 * * 1-5'           # TR 11:02 - 12:47 (15 dakikada bir)
     - cron: '17,47 10,11 * * 1-5'              # TR 13:17, 13:47, 14:17, 14:47
-    - cron: '0 12 * * 1-5'                     # TR 15:00 (son güncelleme)
+    - cron: '0 12 * * 1-5'                     # TR 15:00
+    - cron: '0 14,16 * * 1-5'                  # TR 17:00, 19:00 (geciken fonlar için)
   workflow_dispatch:
   push:
     paths:
@@ -43,7 +44,7 @@ jobs:
           git config user.name "takip-bot"
           git config user.email "takip-bot@users.noreply.github.com"
           git add -f fon_sozluk.json fon_arsiv.json fon_veriler.json
-          git diff --staged --quiet && echo "Değişiklik yok" && exit 0
+          git diff --staged --quiet -- fon_arsiv.json fon_sozluk.json && echo "Değişiklik yok" && exit 0
           git commit -m "Fon fiyatları güncellendi"
           git pull --rebase origin main
           git push
