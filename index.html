@@ -716,10 +716,6 @@
       sessionStorage.setItem("pusu_sifre", API_SIFRE);
       document.getElementById("login-screen").style.display = "none";
       document.getElementById("main-app").style.display = "block";
-      try {
-        var onbellek = localStorage.getItem('pusu_son_veri');
-        if (onbellek) { verileriEkranaUygula(JSON.parse(onbellek), true); }
-      } catch (eC) {}
       verileriYukle(true);
       yenilemeDongusuBaslat();
     }
@@ -2156,6 +2152,7 @@
 
     function verileriEkranaUygula(hamVeri, onbellektenMi) {
       return alsatPortfoyUygula(hamVeri).then(function (data) {
+          if (onbellektenMi && sonBasariliYuklemeZamani) return;
 
           document.getElementById('loading').style.display = 'none';
 
@@ -2296,7 +2293,7 @@
       if(!API_SIFRE) return;
       if (!zorla && document.hidden) return;
       if (yazmaAktif || yazmaKuyrugu.length > 0) return;
-      if (veriYukleniyorBaslangic > 0 && (Date.now() - veriYukleniyorBaslangic) < 240000) return;
+      if (veriYukleniyorBaslangic > 0 && (Date.now() - veriYukleniyorBaslangic) < 60000) return;
 
       veriYukleniyorBaslangic = Date.now();
       sonIstekBaslangic = Date.now();
@@ -2336,6 +2333,7 @@
             if (!sonBasariliYuklemeZamani) durumGoster('Sunucu Hatası');
             return;
           }
+          sessionStorage.setItem("pusu_onay", API_SIFRE);
           try { localStorage.setItem('pusu_son_veri', JSON.stringify(result.veri)); } catch (eLs) {}
           return verileriEkranaUygula(result.veri, false);
         }).catch(function (error) {
@@ -2378,7 +2376,7 @@
         document.getElementById("main-app").style.display = "block";
         try {
           var onbellek = localStorage.getItem('pusu_son_veri');
-          if (onbellek) { verileriEkranaUygula(JSON.parse(onbellek), true); }
+          if (onbellek && sessionStorage.getItem("pusu_onay") === API_SIFRE) { verileriEkranaUygula(JSON.parse(onbellek), true); }
         } catch (eC) {}
         verileriYukle(true);
         yenilemeDongusuBaslat();
