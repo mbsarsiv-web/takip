@@ -1489,11 +1489,10 @@
       if (!track || !copy1 || !track.animate) return;
 
       var gen = copy1.offsetWidth;
-      if (!(gen > 0)) return; // sekme gizliyken ölçülemez
+      if (!(gen > 0)) return;
       var hiz = document.body.classList.contains('tv-mode') ? 45 : 65;
-      if (tickerAnim && gen === tickerGenislik && hiz === tickerHiz) return; // animasyona dokunma
+      if (tickerAnim && gen === tickerGenislik && hiz === tickerHiz) return;
 
-      // Ekrandaki piksel konumunu sakla
       var konum = 0;
       if (tickerAnim) {
         var eskiSure = Math.max(18, tickerGenislik / tickerHiz) * 1000;
@@ -1939,6 +1938,11 @@
             var fonSatirList = [];
             var fTopToplam = 0, fTopGunluk = 0, fTopKz = 0, fTopMaliyet = 0;
 
+            var zamanSayi = function (s) {
+              var m = /^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})/.exec(s || '');
+              return m ? Number(m[3] + m[2] + m[1] + m[4] + m[5]) : 0;
+            };
+
             Object.keys(fonByKod).sort().forEach(function (kod) {
               var fp = fonByKod[kod];
               if (fp.lot < 1) return;
@@ -1949,7 +1953,9 @@
               if (jsonBilgi && jsonBilgi.fiyat > 0 && gasBilgi && gasBilgi.fiyat > 0) {
                 var jt = jsonBilgi.fiyat_tarihi || fonDosyaTarihi || '';
                 var gt = gasBilgi.fiyat_tarihi || '';
-                secilen = (gt && jt && gt > jt) ? gasBilgi : jsonBilgi;
+                secilen = (gt > jt || (gt === jt && zamanSayi(gasBilgi.guncelleme_zamani) > zamanSayi(jsonBilgi.guncelleme_zamani)))
+                  ? gasBilgi
+                  : jsonBilgi;
               } else if (jsonBilgi && jsonBilgi.fiyat > 0) {
                 secilen = jsonBilgi;
               } else if (gasBilgi && gasBilgi.fiyat > 0) {
@@ -2290,7 +2296,7 @@
       if(!API_SIFRE) return;
       if (!zorla && document.hidden) return;
       if (yazmaAktif || yazmaKuyrugu.length > 0) return;
-      if (veriYukleniyorBaslangic > 0 && (Date.now() - veriYukleniyorBaslangic) < 45000) return;
+      if (veriYukleniyorBaslangic > 0 && (Date.now() - veriYukleniyorBaslangic) < 240000) return;
 
       veriYukleniyorBaslangic = Date.now();
       sonIstekBaslangic = Date.now();
@@ -2352,7 +2358,7 @@
       var kutu = document.getElementById('ticker-container');
       if (kutu) {
         kutu.addEventListener('pointerenter', function (e) {
-          if (e.pointerType !== 'mouse') return; // dokunmada takılı kalmasın
+          if (e.pointerType !== 'mouse') return;
           tickerDurduruldu = true;
           if (tickerAnim) tickerAnim.pause();
         });
