@@ -557,8 +557,13 @@ def main() -> None:
                 fiyat_tarihi = sayfa_tarihi_str
                 sayac += 1
                 arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac, zaman=simdi_zaman_str)
-            elif yeni_gun_yayinlandi and son_kayit_tarihi < sayfa_tarihi_str:
-                # Diger fonlar guncellenmis ama bu fon gercekten sabit kalmis: yeni tarihle kaydet (%0 degisim)
+            elif (
+                yeni_gun_yayinlandi
+                and son_kayit_tarihi < sayfa_tarihi_str
+                and simdi.hour >= 15
+                and sayfa_tarihi.weekday() < 5
+            ):
+                # Diger fonlar guncellenmis ama bu fon gun sonuna kadar sabit kalmis: yeni tarihle kaydet (%0 degisim)
                 fiyat_tarihi = sayfa_tarihi_str
                 sayac += 1
                 arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac, zaman=simdi_zaman_str)
