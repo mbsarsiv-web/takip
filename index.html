@@ -7,7 +7,7 @@
   <style>
     body { font-family: 'Google Sans Text', Arial, sans-serif; background-color: #ffffff; margin: 30px 10px 10px 10px; }
 
-    #login-screen { position: fixed; top:0; left:0; width: 100%; height: 100%; background: #f0f2f5; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; }
+    #login-screen { position: fixed; top:0; left:0; width: 100%; height: 100%; background: #f0f2f5; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; }
     .login-box { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); text-align: center; }
     .login-box h2 { margin-top: 0; color: #274e37; }
     .login-box input { padding: 10px; font-size: 16px; margin: 15px 0; border: 1px solid #ccc; border-radius: 4px; width: 80%; box-sizing: border-box; text-align: center; }
@@ -1967,17 +1967,10 @@
               var jsonBilgi = fonBilgiHarita[kod] || null;
               var gasBilgi = gasCanliHarita[kod] || null;
               var secilen = null;
-
-              if (jsonBilgi && jsonBilgi.fiyat > 0 && gasBilgi && gasBilgi.fiyat > 0) {
-                var jt = jsonBilgi.fiyat_tarihi || fonDosyaTarihi || '';
-                var gt = gasBilgi.fiyat_tarihi || '';
-                secilen = (gt > jt || (gt === jt && zamanSayi(gasBilgi.guncelleme_zamani) > zamanSayi(jsonBilgi.guncelleme_zamani)))
-                  ? gasBilgi
-                  : jsonBilgi;
-              } else if (jsonBilgi && jsonBilgi.fiyat > 0) {
+              if (jsonBilgi && jsonBilgi.fiyat > 0) {
                 secilen = jsonBilgi;
               } else if (gasBilgi && gasBilgi.fiyat > 0) {
-                secilen = gasBilgi;
+                secilen = gasBilgi; // yalnızca JSON'da fon yoksa yedek
               }
 
               var sRef = fonSheetHarita[kod] || {};
