@@ -2,9 +2,9 @@
 BIST Takip - Fon Fiyat & Sözlük Güncelleyici (Sadece ING)
 1. alsat/veriler.json içindeki aktif FON kodlarını okur.
 2. Sözlükte olmayan veya eksik kalan fon kodunun tam adını otomatik olarak:
-   - ING detaylı fon listesinden (fon-fiyatlari-detayli),
-   - fvt.com.tr/fonlar/<KOD> sayfasından,
-   - fintables.com/fonlar/<KOD> sayfasından
+  - ING detaylı fon listesinden (fon-fiyatlari-detayli),
+  - fvt.com.tr/fonlar/<KOD> sayfasından,
+  - fintables.com/fonlar/<KOD> sayfasından
    bulup fon_sozluk.json dosyasına kaydeder.
 3. Yalnızca ing.com.tr/tr/bilgi-destek/yatirim/fon-fiyatlari sayfasından
    hata korumalı ve tekrar denemeli olarak bugünkü ve önceki iş günü
@@ -550,25 +550,27 @@ def main() -> None:
         aday = aday_harita.get(kod)
 
         if aday:
-            fiyat = aday["fiyat"]
             ing_adi = aday["ad"]
             kaynak = "ING"
-            if not son_sev or abs(son_sev["fiyat"] - fiyat) > 1e-7:
+            yeni_fiyat = aday["fiyat"]
+
+            farkli = not son_sev or abs(son_sev["fiyat"] - yeni_fiyat) > 1e-7
+            # Eski tarihli veya hafta sonu sayfasi mevcut fiyati ezmesin
+            gecerli = not son_sev or (
+                sayfa_tarihi_str >= son_kayit_tarihi and sayfa_tarihi.weekday() < 5
+            )
+
+            if farkli and gecerli:
+                fiyat = yeni_fiyat
                 fiyat_tarihi = sayfa_tarihi_str
                 sayac += 1
-                arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac, zaman=simdi_zaman_str)
-            elif (
-                yeni_gun_yayinlandi
-                and son_kayit_tarihi < sayfa_tarihi_str
-                and simdi.hour >= 15
-                and sayfa_tarihi.weekday() < 5
-            ):
-                # Diger fonlar guncellenmis ama bu fon gun sonuna kadar sabit kalmis: yeni tarihle kaydet (%0 degisim)
-                fiyat_tarihi = sayfa_tarihi_str
-                sayac += 1
-                arsiv[kod] = arsive_kaydet(hist, fiyat_tarihi, fiyat, sayac, zaman=simdi_zaman_str)
+                arsiv[kod] = arsive_kaydet(
+                    hist, fiyat_tarihi, fiyat, sayac, zaman=simdi_zaman_str
+                )
             else:
-                fiyat_tarihi = son_kayit_tarihi or (son_sev.get("tarih") if son_sev else sayfa_tarihi_str)
+                # Fiyat ayni (veya sayfa gecersiz): fiyat, tarih ve saat korunur
+                fiyat = son_sev["fiyat"]
+                fiyat_tarihi = son_kayit_tarihi or sayfa_tarihi_str
         elif son_sev:
             fiyat = son_sev["fiyat"]
             ing_adi = uzun_ad
