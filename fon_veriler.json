@@ -1,5 +1,5 @@
 {
-  "son_guncelleme": "25.12.2026 08:25",
+  "son_guncelleme": "25.12.2026 08:55",
   "sayfa_tarihi": "2026-12-25",
   "en_eski_tarih": "2026-12-24",
   "guncelleme_tarihi": "2026-12-25",
@@ -30,12 +30,12 @@
       "kod": "GGK",
       "uzun_ad": "INVEO PORTFÖY ALTIN FON",
       "ing_ad": "INVEO PORTFÖY ALTIN FON",
-      "fiyat": 12.563175,
-      "onceki_fiyat": 12.543341,
-      "degisim_yuzde": 0.1581237407162872,
-      "fiyat_tarihi": "2026-12-24",
-      "guncelleme_zamani": "24.12.2026 13:04",
-      "kaynak": "ARSIV"
+      "fiyat": 12.657806,
+      "onceki_fiyat": 12.563175,
+      "degisim_yuzde": 0.7532411193826416,
+      "fiyat_tarihi": "2026-12-25",
+      "guncelleme_zamani": "25.12.2026 08:55",
+      "kaynak": "ING"
     },
     "GPN": {
       "kod": "GPN",
