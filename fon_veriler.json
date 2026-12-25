@@ -1,29 +1,29 @@
 {
-  "son_guncelleme": "24.12.2026 13:04",
-  "sayfa_tarihi": "2026-12-24",
+  "son_guncelleme": "25.12.2026 08:25",
+  "sayfa_tarihi": "2026-12-25",
   "en_eski_tarih": "2026-12-24",
-  "guncelleme_tarihi": "2026-12-24",
+  "guncelleme_tarihi": "2026-12-25",
   "fonlar": {
     "AFT": {
       "kod": "AFT",
       "uzun_ad": "AK PORTFÖY YENİ TEKNOLOJİLER YABANCI HİSSE SENEDİ FONU",
       "ing_ad": "AK PORTFÖY YENİ TEKNOLOJİLER YABANCI HİSSE SENEDİ FONU",
-      "fiyat": 0.8453,
-      "onceki_fiyat": 0.845045,
-      "degisim_yuzde": 0.03017590779188506,
-      "fiyat_tarihi": "2026-12-24",
-      "guncelleme_zamani": "24.12.2026 13:04",
+      "fiyat": 0.863268,
+      "onceki_fiyat": 0.8453,
+      "degisim_yuzde": 2.125635868922271,
+      "fiyat_tarihi": "2026-12-25",
+      "guncelleme_zamani": "25.12.2026 08:25",
       "kaynak": "ING"
     },
     "AIS": {
       "kod": "AIS",
       "uzun_ad": "AK PORTFÖY PARA PİYASASI KATILIM FONU",
       "ing_ad": "AK PORTFÖY PARA PİYASASI KATILIM FONU",
-      "fiyat": 0.12164,
-      "onceki_fiyat": 0.121515,
-      "degisim_yuzde": 0.10286795868823528,
-      "fiyat_tarihi": "2026-12-24",
-      "guncelleme_zamani": "24.12.2026 13:04",
+      "fiyat": 0.121755,
+      "onceki_fiyat": 0.12164,
+      "degisim_yuzde": 0.09454126931931484,
+      "fiyat_tarihi": "2026-12-25",
+      "guncelleme_zamani": "25.12.2026 08:25",
       "kaynak": "ING"
     },
     "GGK": {
@@ -35,39 +35,39 @@
       "degisim_yuzde": 0.1581237407162872,
       "fiyat_tarihi": "2026-12-24",
       "guncelleme_zamani": "24.12.2026 13:04",
-      "kaynak": "ING"
+      "kaynak": "ARSIV"
     },
     "GPN": {
       "kod": "GPN",
       "uzun_ad": "GARANTİ PORTFÖY PARA PİYASASI KATILIM (TL) FONU",
       "ing_ad": "GARANTİ PORTFÖY PARA PİYASASI KATILIM (TL) FONU",
-      "fiyat": 1.574673,
-      "onceki_fiyat": 1.573056,
-      "degisim_yuzde": 0.10279354326865331,
-      "fiyat_tarihi": "2026-12-24",
-      "guncelleme_zamani": "24.12.2026 13:04",
+      "fiyat": 1.576258,
+      "onceki_fiyat": 1.574673,
+      "degisim_yuzde": 0.10065581870013496,
+      "fiyat_tarihi": "2026-12-25",
+      "guncelleme_zamani": "25.12.2026 08:25",
       "kaynak": "ING"
     },
     "HRZ": {
       "kod": "HRZ",
       "uzun_ad": "AKTİF PORTFÖY BIST HALKA ARZ ŞİRKETLERİ HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
       "ing_ad": "AKTİF PORTFÖY BIST HALKA ARZ ŞİRKETLERİ HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
-      "fiyat": 1.269193,
-      "onceki_fiyat": 1.279054,
-      "degisim_yuzde": -0.7709604129301773,
-      "fiyat_tarihi": "2026-12-24",
-      "guncelleme_zamani": "24.12.2026 13:04",
+      "fiyat": 1.318348,
+      "onceki_fiyat": 1.269193,
+      "degisim_yuzde": 3.8729334309281604,
+      "fiyat_tarihi": "2026-12-25",
+      "guncelleme_zamani": "25.12.2026 08:25",
       "kaynak": "ING"
     },
     "IDH": {
       "kod": "IDH",
       "uzun_ad": "İŞ PORTFÖY BIST 100 DIŞI ŞİRKETLER HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
       "ing_ad": "İŞ PORTFÖY BIST 100 DIŞI ŞİRKETLER HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
-      "fiyat": 8.085128,
-      "onceki_fiyat": 8.078865,
-      "degisim_yuzde": 0.07752326595380499,
-      "fiyat_tarihi": "2026-12-24",
-      "guncelleme_zamani": "24.12.2026 13:04",
+      "fiyat": 8.26877,
+      "onceki_fiyat": 8.085128,
+      "degisim_yuzde": 2.2713555060600354,
+      "fiyat_tarihi": "2026-12-25",
+      "guncelleme_zamani": "25.12.2026 08:25",
       "kaynak": "ING"
     },
     "KZL": {
@@ -79,17 +79,17 @@
       "degisim_yuzde": 0.2182432904065168,
       "fiyat_tarihi": "2026-12-24",
       "guncelleme_zamani": "24.12.2026 13:04",
-      "kaynak": "ING"
+      "kaynak": "ARSIV"
     },
     "MAC": {
       "kod": "MAC",
       "uzun_ad": "MARMARA CAPİTAL PORTFÖY HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
       "ing_ad": "MARMARA CAPITAL PORTFÖY HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)",
-      "fiyat": 0.560005,
-      "onceki_fiyat": 0.558492,
-      "degisim_yuzde": 0.2709080882089543,
-      "fiyat_tarihi": "2026-12-24",
-      "guncelleme_zamani": "24.12.2026 13:04",
+      "fiyat": 0.567929,
+      "onceki_fiyat": 0.560005,
+      "degisim_yuzde": 1.4149873661842394,
+      "fiyat_tarihi": "2026-12-25",
+      "guncelleme_zamani": "25.12.2026 08:25",
       "kaynak": "ING"
     },
     "MTH": {
@@ -101,17 +101,17 @@
       "degisim_yuzde": -0.3310611671175745,
       "fiyat_tarihi": "2026-12-24",
       "guncelleme_zamani": "24.12.2026 13:04",
-      "kaynak": "ING"
+      "kaynak": "ARSIV"
     },
     "PPJ": {
       "kod": "PPJ",
       "uzun_ad": "AK PORTFÖY İKİNCİ PARA PİYASASI SERBEST (TL) FON",
       "ing_ad": "AK PORTFÖY İKİNCİ PARA PİYASASI SERBEST (TL) FON",
-      "fiyat": 2.101544,
-      "onceki_fiyat": 2.099328,
-      "degisim_yuzde": 0.10555758795196546,
-      "fiyat_tarihi": "2026-12-24",
-      "guncelleme_zamani": "24.12.2026 13:04",
+      "fiyat": 2.103762,
+      "onceki_fiyat": 2.101544,
+      "degisim_yuzde": 0.10554144952472644,
+      "fiyat_tarihi": "2026-12-25",
+      "guncelleme_zamani": "25.12.2026 08:25",
       "kaynak": "ING"
     },
     "TUA": {
@@ -123,7 +123,7 @@
       "degisim_yuzde": 0.2193118220989554,
       "fiyat_tarihi": "2026-12-24",
       "guncelleme_zamani": "24.12.2026 13:04",
-      "kaynak": "ING"
+      "kaynak": "ARSIV"
     }
   }
 }
