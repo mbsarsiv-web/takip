@@ -1,5 +1,5 @@
 {
-  "son_guncelleme": "25.12.2026 08:55",
+  "son_guncelleme": "25.12.2026 09:15",
   "sayfa_tarihi": "2026-12-25",
   "en_eski_tarih": "2026-12-24",
   "guncelleme_tarihi": "2026-12-25",
@@ -74,12 +74,12 @@
       "kod": "KZL",
       "uzun_ad": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
       "ing_ad": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
-      "fiyat": 25.24062,
-      "onceki_fiyat": 25.185654,
-      "degisim_yuzde": 0.2182432904065168,
-      "fiyat_tarihi": "2026-12-24",
-      "guncelleme_zamani": "24.12.2026 13:04",
-      "kaynak": "ARSIV"
+      "fiyat": 25.437841,
+      "onceki_fiyat": 25.24062,
+      "degisim_yuzde": 0.7813635322745593,
+      "fiyat_tarihi": "2026-12-25",
+      "guncelleme_zamani": "25.12.2026 09:15",
+      "kaynak": "ING"
     },
     "MAC": {
       "kod": "MAC",
@@ -118,12 +118,12 @@
       "kod": "TUA",
       "uzun_ad": "TEB PORTFÖY ALTIN FONU",
       "ing_ad": "TEB PORTFÖY ALTIN FONU",
-      "fiyat": 1.295058,
-      "onceki_fiyat": 1.292224,
-      "degisim_yuzde": 0.2193118220989554,
-      "fiyat_tarihi": "2026-12-24",
-      "guncelleme_zamani": "24.12.2026 13:04",
-      "kaynak": "ARSIV"
+      "fiyat": 1.308387,
+      "onceki_fiyat": 1.295058,
+      "degisim_yuzde": 1.0292203129126154,
+      "fiyat_tarihi": "2026-12-25",
+      "guncelleme_zamani": "25.12.2026 09:15",
+      "kaynak": "ING"
     }
   }
 }
