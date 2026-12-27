@@ -590,9 +590,9 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbzt08Trm3ItUIceFbWZ5K7HuA6GMM5oCqTTE_s7iyoaTzDqNAKkCZfQSi6Ws7jtOmuCcA/exec";
     const YENILEME_ARALIGI_MS = 30000;
-    const GAS_ZAMAN_ASIMI_MS = 20000;
-    const GAS_TAZE_ZAMAN_ASIMI_MS = 45000;
-    var aktifYuklemeKilitMs = 23000;
+    const GAS_ZAMAN_ASIMI_MS = 75000;
+    const GAS_TAZE_ZAMAN_ASIMI_MS = 75000;
+    var aktifYuklemeKilitMs = 80000;
     let API_SIFRE = "";
     try { API_SIFRE = localStorage.getItem("pusu_sifre") || ""; } catch (e) {}
     let yenilemeZamanlayici = null;
@@ -605,7 +605,6 @@
     var veriIstekNo = 0;
     var sonUygulananIstekNo = 0;
     var yenidenYuklemeZamanlayici = null;
-    var ilkAcilisTekrarSayisi = 0;
     var otomatikTekrarZamanlayici = null;
     var tazeArkaPlanZamanlayici = null;
     var sonTazeIstekZamani = 0;
@@ -2408,8 +2407,8 @@
       }
 
       var istekMod = modSecim || (!sonBasariliYuklemeZamani ? 'anlik' : '');
-      var zamanAsimiMs = (istekMod === 'taze' || ilkAcilisTekrarSayisi > 0) ? GAS_TAZE_ZAMAN_ASIMI_MS : GAS_ZAMAN_ASIMI_MS;
-      aktifYuklemeKilitMs = zamanAsimiMs + 3000;
+      var zamanAsimiMs = (istekMod === 'taze') ? GAS_TAZE_ZAMAN_ASIMI_MS : GAS_ZAMAN_ASIMI_MS;
+      aktifYuklemeKilitMs = zamanAsimiMs + 5000;
 
       veriYukleniyorBaslangic = Date.now();
       sonIstekBaslangic = Date.now();
@@ -2424,7 +2423,6 @@
       fetchZamanAsimli(fetchUrl, { cache: 'no-store' }, zamanAsimiMs)
         .then(function (result) {
           veriYukleniyorBaslangic = 0;
-          ilkAcilisTekrarSayisi = 0;
           if (istekNo < sonUygulananIstekNo) return;
           if (yazmaAktif || yazmaKuyrugu.length > 0) return;
           if (baslangic < sonYazmaZamani) {
@@ -2453,33 +2451,35 @@
 
           return verileriEkranaUygula(result.veri, false, hariciSoz).then(function () {
             var m = (result.veri && result.veri._meta) ? result.veri._meta : null;
-            if (m && m.tazeGerekli && istekMod !== 'taze' && (Date.now() - sonTazeIstekZamani > 60000)) {
+            if (m && m.tazeGerekli && istekMod !== 'taze' && (Date.now() - sonTazeIstekZamani > 90000)) {
               sonTazeIstekZamani = Date.now();
               tazeArkaPlanZamanlayici = setTimeout(function () {
                 tazeArkaPlanZamanlayici = null;
                 verileriYukle(true, 'taze');
-              }, 400);
+              }, 600);
             }
           });
         }).catch(function (error) {
           veriYukleniyorBaslangic = 0;
           console.error("Veri hatası", error);
-          if (error && error.zamanAsimi && !sonBasariliYuklemeZamani && ilkAcilisTekrarSayisi < 2) {
-            ilkAcilisTekrarSayisi++;
+          /* Arka plan tazeleme hatasında mevcut ekranı bozma, sonraki döngüde sessizce tekrar dene */
+          if (istekMod === 'taze' && sonBasariliYuklemeZamani) {
             sistemDurumuGuncelle('warn', '');
-            durumGoster('Bağlanıyor...');
+            return;
+          }
+          if (!sonBasariliYuklemeZamani) {
+            sistemDurumuGuncelle('warn', '');
+            durumGoster('Tekrar deneniyor...');
             otomatikTekrarZamanlayici = setTimeout(function () {
               otomatikTekrarZamanlayici = null;
               verileriYukle(true, istekMod);
-            }, 500);
+            }, 5000);
             return;
           }
           if (error && error.zamanAsimi) {
-            sistemDurumuGuncelle('error', '⚠️ Sunucu yanıt vermedi (zaman aşımı); otomatik tekrar denenecek.');
-            if (!sonBasariliYuklemeZamani) durumGoster('Zaman Aşımı');
+            sistemDurumuGuncelle('warn', '⚠️ Sunucu gecikti; otomatik yenilenecek.');
           } else {
             sistemDurumuGuncelle('error', '⚠️ Sunucu bağlantısı kurulamadı; ekranda eski veriler görünüyor olabilir.');
-            if (!sonBasariliYuklemeZamani) durumGoster('Bağlantı Hatası');
           }
         });
     }
