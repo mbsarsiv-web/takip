@@ -1,5 +1,5 @@
 {
-  "son_guncelleme": "28.12.2026 08:15",
+  "son_guncelleme": "28.12.2026 08:25",
   "sayfa_tarihi": "2026-12-28",
   "en_eski_tarih": "2026-12-25",
   "guncelleme_tarihi": "2026-12-28",
@@ -41,12 +41,12 @@
       "kod": "GPN",
       "uzun_ad": "GARANTİ PORTFÖY PARA PİYASASI KATILIM (TL) FONU",
       "ing_ad": "GARANTİ PORTFÖY PARA PİYASASI KATILIM (TL) FONU",
-      "fiyat": 1.576258,
-      "onceki_fiyat": 1.574673,
-      "degisim_yuzde": 0.10065581870013496,
-      "fiyat_tarihi": "2026-12-25",
-      "guncelleme_zamani": "25.12.2026 08:25",
-      "kaynak": "ARSIV"
+      "fiyat": 1.581151,
+      "onceki_fiyat": 1.576258,
+      "degisim_yuzde": 0.31041872586847763,
+      "fiyat_tarihi": "2026-12-28",
+      "guncelleme_zamani": "28.12.2026 08:25",
+      "kaynak": "ING"
     },
     "HRZ": {
       "kod": "HRZ",
