@@ -1,5 +1,5 @@
 {
-  "son_guncelleme": "29.12.2026 09:15",
+  "son_guncelleme": "29.12.2026 09:45",
   "sayfa_tarihi": "2026-12-29",
   "en_eski_tarih": "2026-12-25",
   "guncelleme_tarihi": "2026-12-29",
@@ -96,12 +96,12 @@
       "kod": "MTH",
       "uzun_ad": "MT PORTFÖY BİRİNCİ HİSSE SENEDİ FONU (HİSSE SENEDİ YOĞUN FON)",
       "ing_ad": "MT PORTFÖY BİRİNCİ HİSSE SENEDİ FONU (HİSSE SENEDİ YOĞUN FON)",
-      "fiyat": 1.657149,
-      "onceki_fiyat": 1.664184,
-      "degisim_yuzde": -0.4227296981583861,
-      "fiyat_tarihi": "2026-12-28",
-      "guncelleme_zamani": "28.12.2026 09:45",
-      "kaynak": "ARSIV"
+      "fiyat": 1.652095,
+      "onceki_fiyat": 1.657149,
+      "degisim_yuzde": -0.30498162808533236,
+      "fiyat_tarihi": "2026-12-29",
+      "guncelleme_zamani": "29.12.2026 09:45",
+      "kaynak": "ING"
     },
     "PPJ": {
       "kod": "PPJ",
