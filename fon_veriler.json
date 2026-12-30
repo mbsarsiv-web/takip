@@ -1,5 +1,5 @@
 {
-  "son_guncelleme": "30.12.2026 08:25",
+  "son_guncelleme": "30.12.2026 09:15",
   "sayfa_tarihi": "2026-12-30",
   "en_eski_tarih": "2026-12-29",
   "guncelleme_tarihi": "2026-12-30",
@@ -30,12 +30,12 @@
       "kod": "GGK",
       "uzun_ad": "INVEO PORTFÖY ALTIN FON",
       "ing_ad": "INVEO PORTFÖY ALTIN FON",
-      "fiyat": 12.550046,
-      "onceki_fiyat": 12.643021,
-      "degisim_yuzde": -0.7353859492917003,
-      "fiyat_tarihi": "2026-12-29",
-      "guncelleme_zamani": "29.12.2026 09:15",
-      "kaynak": "ARSIV"
+      "fiyat": 12.590234,
+      "onceki_fiyat": 12.550046,
+      "degisim_yuzde": 0.3202219338478862,
+      "fiyat_tarihi": "2026-12-30",
+      "guncelleme_zamani": "30.12.2026 09:15",
+      "kaynak": "ING"
     },
     "GPN": {
       "kod": "GPN",
@@ -74,12 +74,12 @@
       "kod": "KZL",
       "uzun_ad": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
       "ing_ad": "KUVEYT TÜRK PORTFÖY ALTIN KATILIM FONU",
-      "fiyat": 25.202992,
-      "onceki_fiyat": 25.41078,
-      "degisim_yuzde": -0.8177159457521621,
-      "fiyat_tarihi": "2026-12-29",
-      "guncelleme_zamani": "29.12.2026 09:15",
-      "kaynak": "ARSIV"
+      "fiyat": 25.28961,
+      "onceki_fiyat": 25.202992,
+      "degisim_yuzde": 0.3436814168730429,
+      "fiyat_tarihi": "2026-12-30",
+      "guncelleme_zamani": "30.12.2026 09:15",
+      "kaynak": "ING"
     },
     "MAC": {
       "kod": "MAC",
