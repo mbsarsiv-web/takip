@@ -1,5 +1,5 @@
 {
-  "son_guncelleme": "30.12.2026 09:15",
+  "son_guncelleme": "30.12.2026 09:25",
   "sayfa_tarihi": "2026-12-30",
   "en_eski_tarih": "2026-12-29",
   "guncelleme_tarihi": "2026-12-30",
@@ -118,12 +118,12 @@
       "kod": "TUA",
       "uzun_ad": "TEB PORTFÖY ALTIN FONU",
       "ing_ad": "TEB PORTFÖY ALTIN FONU",
-      "fiyat": 1.293909,
-      "onceki_fiyat": 1.305736,
-      "degisim_yuzde": -0.9057726829925783,
-      "fiyat_tarihi": "2026-12-29",
-      "guncelleme_zamani": "29.12.2026 09:15",
-      "kaynak": "ARSIV"
+      "fiyat": 1.296509,
+      "onceki_fiyat": 1.293909,
+      "degisim_yuzde": 0.20094148815719137,
+      "fiyat_tarihi": "2026-12-30",
+      "guncelleme_zamani": "30.12.2026 09:25",
+      "kaynak": "ING"
     }
   }
 }
